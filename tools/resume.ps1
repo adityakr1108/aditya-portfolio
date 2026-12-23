@@ -41,14 +41,17 @@ function Write-ResumeStatus([string]$Message) {
     Add-Content -LiteralPath $logFile -Value $line
 }
 
-function Get-ResumeCandidate($Config, [long]$After) {
-    $files = Get-ChildItem -LiteralPath $Config.folder -Filter 'Aditya_Kumar_cv*.pdf' -File |
+function Get-ResumeDownloads($Config, [long]$After) {
+    Get-ChildItem -LiteralPath $Config.folder -Filter 'Aditya_Kumar_cv*.pdf' -File |
         Where-Object {
             $_.Name -match '^Aditya_Kumar_cv(?: \(\d+\))?\.pdf$' -and
             $_.LastWriteTimeUtc.Ticks -gt $After -and
             -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
         } | Sort-Object LastWriteTimeUtc -Descending
-    foreach ($file in $files) {
+}
+
+function Get-ResumeCandidate($Config, [long]$After) {
+    foreach ($file in (Get-ResumeDownloads $Config $After)) {
         if ((Get-OverleafProject $file.FullName) -eq $Config.project) { return $file }
     }
 }
@@ -89,6 +92,20 @@ if ($MyInvocation.InvocationName -eq '.') { return } # Allow the tests to load t
 if ($Status) {
     Write-Host "Running: $(Test-ResumeRunning) | Start at login: $(Test-Path -LiteralPath $startupLink)"
     if (Test-Path -LiteralPath $logFile) { Get-Content -LiteralPath $logFile -Tail 6 }
+    if (Test-Path -LiteralPath $settingsFile) {
+        $config = Get-Content -Raw -LiteralPath $settingsFile | ConvertFrom-Json
+        $latest = Get-ResumeDownloads $config $config.after | Select-Object -First 1
+        if ($latest) {
+            $project = Get-OverleafProject $latest.FullName
+            if (!$project) {
+                Write-Host "Skipped $($latest.Name). Windows did not provide a recognized Overleaf project ID."
+            } elseif ($project -ne $config.project) {
+                Write-Host "Skipped $($latest.Name). This download belongs to another Overleaf project."
+            } else {
+                Write-Host "Pending: $($latest.Name)."
+            }
+        }
+    }
     return
 }
 if ($Stop) {

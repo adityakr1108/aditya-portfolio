@@ -60,7 +60,7 @@ The contact function sends to contact@adityakr1108.tech. Configure Cloudflare Em
 
 More contact setup details are available in [CONTACT.md](CONTACT.md).
 
-For the CV, configure the production `RESUME_KV` binding and `RESUME_TOKEN_SHA256` secret using [RESUME.md](RESUME.md). The header opens `/resume` and the menu and About buttons download `/resume/download`. Both routes fall back to the bundled PDF.
+The production `RESUME_KV` binding is defined in [wrangler.toml](wrangler.toml). Keep `RESUME_TOKEN_SHA256` encrypted in Pages. See [RESUME.md](RESUME.md) for setup. The header opens `/resume` and the menu and About buttons download `/resume/download`. Both routes fall back to the bundled PDF.
 
 ## Project structure
 

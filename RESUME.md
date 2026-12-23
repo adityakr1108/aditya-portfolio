@@ -12,12 +12,11 @@ When the CV is ready for recruiters, compile it in Overleaf and click **Download
 
    The helper generates a random upload key, encrypts it for your Windows account and saves it with the project settings in `%LOCALAPPDATA%\AdityaResume`. Keep this folder private. Setup prints only the verification hash. Repeating setup reuses the key and resets the download cutoff.
 
-2. In the Cloudflare dashboard, open **Storage & databases → Workers KV** and create a namespace named `portfolio-resume`. Leave it empty.
-3. In **Workers & Pages → aditya-portfolio → Settings**, choose **Production**. Add both settings before deploying. See [Pages bindings and secrets](https://developers.cloudflare.com/pages/functions/bindings/).
+2. The existing `portfolio-resume` namespace is bound as `RESUME_KV` under `[[env.production.kv_namespaces]]` in [wrangler.toml](wrangler.toml). If replacing the namespace, update its ID there and deploy. Preview deployments have no access to this production namespace.
+3. In **Workers & Pages → aditya-portfolio → Settings**, choose **Production**. Configure the encrypted secret before deploying. See [Pages bindings and secrets](https://developers.cloudflare.com/pages/functions/bindings/).
 
    | Where | Name | Value |
    | --- | --- | --- |
-   | Bindings → Add → KV namespace | `RESUME_KV` | Choose `portfolio-resume` |
    | Variables and Secrets → Add → Secret / Encrypt | `RESUME_TOKEN_SHA256` | Only the 64 hexadecimal characters printed by setup |
 
    Keep the existing Resend configuration. Leave production credentials out of preview environments.

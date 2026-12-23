@@ -1,0 +1,8 @@
+name = "aditya-portfolio"
+pages_build_output_dir = "./dist"
+compatibility_date = "2025-08-01"
+
+# Only production may read or replace the live CV. Keep secrets in Pages.
+[[env.production.kv_namespaces]]
+binding = "RESUME_KV"
+id = "3af76322d3b443b092e15ca077da2e17"

@@ -1,0 +1,82 @@
+#contact-dialog {
+  width: min(41rem, 100% - 2rem);
+  height: fit-content;
+  max-height: calc(100dvh - 2.5rem);
+  margin: auto;
+  background: #151515;
+  color: var(--fg);
+  border-radius: 1.45rem;
+  border: 1px solid #383838;
+  box-shadow: 0 35px 120px #0009;
+  overscroll-behavior: contain;
+}
+#contact-dialog::backdrop {
+  background: #080808bd;
+  backdrop-filter: blur(10px);
+}
+.message-panel {
+  padding: clamp(1.2rem,4vw,2.6rem);
+  background: radial-gradient(ellipse at 90% -20%, #ff572e19, transparent 50%);
+}
+.message-top, .message-top .micro, .message-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+}
+.message-top .micro { color: #d5d4d1 }
+.message-top .signal { border-radius: 50% }
+.message-close {
+  height: 44px;
+  width: 44px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: background .2s, color .2s;
+}
+.message-close:is(:hover,:focus-visible) { color: var(--bg); background: var(--fg) }
+#message-heading {
+  margin: clamp(1.45rem,4vh,2.75rem) 0 .55rem;
+  font-weight: 590;
+  font-size: clamp(2.8rem,6.6vw,5.25rem);
+  letter-spacing: -.066em;
+  line-height: 1;
+}
+#message-heading span { color: var(--accent) }
+.message-intro { color: #bfbdb9; margin-bottom: clamp(1.4rem,3.8vh,2.2rem); text-wrap: pretty }
+.message-fields { display: grid; grid-template-columns: .9fr 1.1fr; gap: .95rem; margin-bottom: 1.15rem }
+#message-form label { display: grid; gap: .5rem; min-width: 0; font-size: .88rem; font-weight: 530 }
+#message-form :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #101010;
+  color: var(--fg);
+  font: 400 1rem/1.45 Geist, sans-serif;
+  padding: .9rem 1rem;
+  border: 1px solid #414141;
+  border-radius: .75rem;
+  transition: border-color .18s;
+}
+#message-form textarea { resize: vertical; min-height: 7rem; max-height: 40dvh }
+#message-form :is(input, textarea)::placeholder { color: #8e8e8e }
+#message-form :is(input, textarea):focus { outline: 1px solid var(--accent); outline-offset: 1px; border-color: transparent }
+.message-trap { position: absolute; clip-path: inset(100%); height: 1px; width: 1px; overflow: hidden; pointer-events: none }
+.message-status:not(:empty) { margin-top: .85rem; color: #ffc3b4; font-size: .88rem; line-height: 1.45 }
+.message-actions { flex-wrap: wrap; margin-top: 1.6rem; gap: 1.1rem }
+.message-panel .pill { min-height: 50px; background: var(--accent); border-color: transparent; color: #0c0c0c }
+.message-panel .pill b { font-weight: 650 }
+.message-panel .pill:disabled { cursor: progress; opacity: .7 }
+.message-direct { font-size: .88rem; color: #ceccca; padding-block: .4rem }
+.message-direct:hover { color: var(--accent) }
+@media (max-width: 580px) {
+  #contact-dialog { width: calc(100% - 1.25rem); max-height: calc(100dvh - 1.25rem) }
+  .message-fields { grid-template-columns: 1fr; gap: .85rem; margin-bottom: .85rem }
+  .message-intro { font-size: .92rem }
+  #message-form textarea { height: 7.6rem }
+  .message-actions { margin-top: 1rem; gap: .6rem; justify-content: center }
+  .message-actions .pill { width: 100% }
+  .message-panel { padding: 1.2rem }
+  #message-heading { margin-top: 1rem }
+}

@@ -1,0 +1,358 @@
+// Local, progressively enhanced views. All external links still work in the static HTML.
+(() => {
+  const projects = [...document.querySelectorAll('[data-project]')];
+  const works = [
+    {
+      field: '3D commerce',
+      title: 'Two storefronts, one checkout.',
+      challenge: 'A shopper can start in a walkable mall and finish in a conventional store. Both views need the same cart, even if a product price changes while the shopper browses.',
+      decision: 'I separated catalog browsing from checkout. Both views can use a cached snapshot, while the Go API checks current prices and inventory before accepting an order.',
+      result: 'A customer can switch views without losing the basket. Staff manage one inventory, one set of delivery zones and one order history.'
+    },
+    {
+      field: 'Interactive education',
+      title: 'A garden anyone can explore.',
+      challenge: 'A first-time visitor should be able to walk into a garden immediately. A returning learner needs a reliable record of quizzes across all four trails.',
+      decision: 'I separated public plant data from account activity. FastAPI can serve the catalog through Redis or PostgreSQL, while signed-in quiz attempts are saved to the learner’s account.',
+      result: 'Guests can visit 40 narrated plant stops without signing in. Learners who sign in can track results by garden and receive them by email.'
+    },
+    {
+      field: 'Simulation & planning',
+      title: 'A growing plan before the first purchase.',
+      challenge: 'Growers need to compare crops and estimate costs before committing to an indoor aeroponics setup. Changing one environmental setting can alter the picture.',
+      decision: 'I paired a growth model with side-by-side charts and a financial planner. Growers can adjust inputs, compare scenarios and export a daily schedule to their calendar.',
+      result: 'One interface brings together ten crop types, growth estimates, break-even timing and five-year profit projections. An offline backup keeps plans available without a connection.'
+    }
+  ];
+  const titleOf = item => item.querySelector('h3, .face strong').textContent;
+  const number = n => String(n).padStart(2, '0');
+  const viewer = document.getElementById('viewer');
+  const content = viewer.querySelector('.viewer-content');
+  const count = viewer.querySelector('.viewer-counter');
+  let activeProject = 0;
+  let viewerKind, viewerIndex, opener;
+
+  function enter(element) {
+    if (!moving) return;
+    element.animate([
+      { opacity: .25, transform: 'translateY(12px)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 360, easing: 'cubic-bezier(.18,.76,.21,1)' });
+  }
+
+  function openView(kind,index,trigger) {
+    opener = trigger;
+    viewerKind = kind;
+    resetPointer();
+    document.querySelectorAll('flow-diagram').forEach(flow => flow.pause());
+    release();
+    smoothScroll?.stop();
+    viewer.showModal();
+    renderView(index);
+  }
+  function renderView(index) {
+    const isProject = viewerKind === 'project';
+    const items = isProject ? projects : certificates;
+    viewerIndex = (index + items.length) % items.length;
+    count.textContent = (isProject ? 'Case study' : 'Certificate') + '   /   ' + number(viewerIndex + 1) + ' of ' + number(items.length);
+    viewer.classList.toggle('gallery-view', !isProject);
+    if (isProject) renderCase(items[viewerIndex], works[viewerIndex]);
+    else renderCertificate(items[viewerIndex]);
+    viewer.scrollTop = 0;
+    enter(content);
+  }
+  viewer.querySelector('.previous').onclick = () => renderView(viewerIndex - 1);
+  viewer.querySelector('.next').onclick = () => renderView(viewerIndex + 1);
+  viewer.querySelector('.dismiss').onclick = () => viewer.close();
+  viewer.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.target.closest('.zoom-stage')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      renderView(viewerIndex + (event.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  viewer.addEventListener('close', () => {
+    release();
+    content.replaceChildren();
+    smoothScroll?.start();
+    opener?.focus({ preventScroll:true });
+    refreshLayout();
+  });
+
+  function renderCase(article,story) {
+    const key = article.dataset.project;
+    const screen = article.querySelector('.project-image').cloneNode(true);
+    screen.classList.remove('tracking');
+    screen.querySelector('img').loading = 'eager';
+    const links = article.querySelector('.project-links').cloneNode(true);
+    links.querySelector('button').remove();
+    content.innerHTML = `
+      <div class="case-opening ${key}">
+        <div class="case-copy">
+          <span class="accent micro">${story.field}</span>
+          <h2 id="viewer-title">${titleOf(article)}</h2>
+          <p>${story.title}</p>
+        </div>
+      </div>
+      <flow-diagram data-flow="${key}"></flow-diagram>
+      <div class="case-story">
+        <section><h3>Challenge</h3><p>${story.challenge}</p></section>
+        <section><h3>Design decision</h3><p>${story.decision}</p></section>
+        <section><h3>Result</h3><p>${story.result}</p></section>
+      </div>
+      <div class="case-foot">
+        <h3>Engineering notes</h3>
+        <button class="pill">Next case study <span aria-hidden="true">→</span></button>
+      </div>`;
+    content.querySelector('.case-opening').append(screen);
+    content.querySelector('.case-copy').append(links);
+    content.querySelector('.case-foot').after(article.querySelector('.project-notes').cloneNode(true));
+    content.querySelector('.case-foot button').onclick = () => {
+      viewer.querySelector('.next').focus({ preventScroll:true });
+      renderView(viewerIndex+1);
+    };
+  }
+
+  // A single project is in view, with its technical explanation directly underneath.
+  const grid = document.querySelector('.project-grid');
+  const selector = document.createElement('div');
+  selector.className = 'project-choices';
+  selector.setAttribute('role','group');
+  selector.setAttribute('aria-label','Choose a project');
+  grid.before(selector);
+  const chooser = projects.map((project,i) => {
+    const title = titleOf(project);
+    const tab = document.createElement('button');
+    tab.innerHTML = `<span class="micro">${number(i+1)}</span> ${title}`;
+    project.id = 'project-' + project.dataset.project;
+    tab.setAttribute('aria-controls',project.id);
+    tab.onclick = () => selectProject(i);
+    selector.append(tab);
+
+    const oldLink = project.querySelector('.project-link');
+    const description = document.createElement('div');
+    description.className = 'project-copy';
+    description.innerHTML = '<span class="micro accent">' + works[i].field + '</span>';
+    description.append(project.querySelector('h3'),project.querySelector('.project-summary'),project.querySelector('.tags'));
+    const photo = document.createElement('button');
+    photo.className = 'project-link';
+    photo.setAttribute('aria-label','Open ' + title + ' case study');
+    photo.append(oldLink.querySelector('.project-image'));
+    oldLink.replaceWith(photo);
+    const links = project.querySelector('.project-links');
+    const launch = document.createElement('button');
+    launch.className = 'pill';
+    launch.innerHTML = 'Case study <span aria-hidden="true">↗</span>';
+    for (const trigger of [photo,launch]) {
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.onclick = () => openView('project',i,trigger);
+    }
+    links.prepend(launch);
+    description.append(links,project.querySelector('.notes'));
+    project.append(description);
+    return tab;
+  });
+  function selectProject(index) {
+    activeProject = index;
+    chooser.forEach((tab,i) => {
+      tab.setAttribute('aria-pressed',String(index===i));
+      projects[i].hidden = index!==i;
+    });
+    selector.style.setProperty('--selected',index);
+    const current = projects[index];
+    grid.querySelector('flow-diagram')?.remove();
+    const diagram = document.createElement('flow-diagram');
+    diagram.dataset.flow = current.dataset.project;
+    grid.append(diagram);
+    enter(current);
+    enter(diagram);
+    refreshLayout();
+  }
+  grid.classList.add('explorer');
+  selectProject(0);
+
+  // Each role uses a public, high-level description of the work.
+  const marks = ['pocketful-logo.svg', 'maq.png', 'iiser-kolkata.webp', 'lpu-logo.svg'];
+  const examples = ['Backend workflows', 'Data pipeline', 'Research dashboard'];
+  document.querySelectorAll('.role').forEach((role,i) => {
+    const mark = document.createElement('span');
+    mark.className = 'company-mark';
+    mark.innerHTML = `<img src="assets/marks/${marks[i]}" loading="lazy" alt="">`;
+    role.querySelector('.role-identity').prepend(mark);
+    if (role.classList.contains('education')) return;
+    const details = document.createElement('details');
+    details.className = 'role-system';
+    details.innerHTML = `<summary>${examples[i]}<span aria-hidden="true"></span></summary>
+      <flow-diagram data-flow="${role.id}" data-concept="true"></flow-diagram>`;
+    role.append(details);
+    details.open = i === 0;
+    details.ontoggle = () => {
+      const diagram = details.querySelector('flow-diagram');
+      if (details.open) enter(diagram);
+      else diagram.pause();
+      refreshLayout();
+    };
+  });
+
+  const skills = [
+    ['go','Go','Backend','I use Go for brokerage services at Pocketful and the API behind both Market Walk storefronts.','Pocketful','pocketful'],
+    ['postgresql','PostgreSQL','Storage','I use PostgreSQL for orders and customer records in The Market Walk and for recurring mandate lookups at Pocketful.','The Market Walk','market'],
+    ['redis','Redis','Caching & coordination','I use Redis to cache garden catalog reads and to prevent overlapping jobs from producing duplicate redemption files.','Pocketful','pocketful'],
+    ['fastapi','FastAPI','Backend','I built the API for Little Botanists to separate public garden data from quiz attempts and saved learner progress.','Little Botanists','botanists'],
+    ['react','React','Interfaces','I built the AeroFarm interface so growers can adjust conditions and compare the results of different scenarios.','AeroFarm','farm'],
+    ['threedotjs','Three.js','Interactive 3D','I built walkable spaces for shopping and learning, from mall shelves to narrated plant trails.','Little Botanists','botanists'],
+    ['python','Python','Data engineering','I wrote a Python alerting tool that reached on-call engineers through Slack, phone and email when pipeline data needed attention.','MAQ Software','maq'],
+    ['docker','Docker','Development tools','I use containers to package application dependencies and make development environments reproducible.','Technical skills','toolkit']
+  ];
+  const constellation = document.querySelector('.constellation');
+  const sky = constellation.querySelector('.sky');
+  const skillLink = constellation.querySelector('.skill-story a');
+  const list = document.querySelector('.toolkit dl');
+  list.id = 'toolkit';
+  const skillButtons = skills.map(([key,name],i) => {
+    const button = document.createElement('button');
+    const angle = i * 2 * Math.PI / skills.length;
+    button.style.left = (50 + Math.sin(angle)*41)+'%';
+    button.style.top = (50 - Math.cos(angle)*41)+'%';
+    button.setAttribute('aria-label',name);
+    button.innerHTML = '<img alt="" src="assets/marks/' + key + '.svg">';
+    button.onclick = () => showSkill(i);
+    button.onfocus = () => showSkill(i);
+    button.onpointerenter = event => { if(event.pointerType==='mouse') showSkill(i); };
+    sky.append(button);
+    return button;
+  });
+  function showSkill(index) {
+    const [,name,field,story,destination,target] = skills[index];
+    sky.style.setProperty('--direction',index*360/skills.length+'deg');
+    skillButtons.forEach((button,i) => button.setAttribute('aria-pressed',String(i===index)));
+    constellation.querySelector('.skill-story .micro').textContent = field;
+    constellation.querySelector('.skill-story h4').textContent = name;
+    constellation.querySelector('.skill-story p').textContent = story;
+    skillLink.textContent = 'See ' + destination + ' ↗';
+    const projectIndex = projects.findIndex(item => item.dataset.project===target);
+    skillLink.href = '#' + (projectIndex < 0 ? target : 'work');
+    skillLink.onclick = () => {
+      if (projectIndex >= 0 && activeProject!==projectIndex) selectProject(projectIndex);
+    };
+  }
+  constellation.hidden = false;
+  showSkill(0);
+
+  // A local, zoomable preview keeps verification a separate, explicit link.
+  certificates.forEach((link,i) => {
+    link.setAttribute('aria-haspopup','dialog');
+    link.setAttribute('aria-label','Preview ' + titleOf(link));
+    link.addEventListener('click',event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openView('certificate',i,link);
+    });
+  });
+  function renderCertificate(link) {
+    const title = titleOf(link);
+    const issuer = link.querySelector('.face span').textContent;
+    content.innerHTML = `
+      <div class="gallery-heading">
+        <div><span class="micro accent">${issuer}</span><h2 id="viewer-title">${title}</h2></div>
+        <a class="pill" target="_blank" rel="noopener">Verify certificate <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="zoom-stage" tabindex="0" role="region" aria-label="Certificate preview, scroll to pan when zoomed">
+        <div class="zoom-canvas"><img alt=""></div>
+      </div>
+      <div class="zoom-tools">
+        <button aria-label="Zoom out">−</button>
+        <button aria-label="Reset zoom"></button>
+        <button aria-label="Zoom in">+</button>
+      </div>`;
+    content.querySelector('.gallery-heading a').href = link.href;
+    const stage = content.querySelector('.zoom-stage');
+    const canvas = stage.firstElementChild;
+    const image = canvas.querySelector('img');
+    image.src = link.querySelector('img').src;
+    image.alt = title + ' certificate issued to Aditya Kumar';
+    const [minus,reset,plus] = content.querySelectorAll('.zoom-tools button');
+    let level = 1;
+    function zoom(to) {
+      const previous = level;
+      const centerX = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth;
+      const centerY = (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight;
+      level = Math.min(3,Math.max(1,to));
+      canvas.style.width = canvas.style.height = level*100+'%';
+      stage.scrollLeft = centerX * stage.scrollWidth - stage.clientWidth/2;
+      stage.scrollTop = centerY * stage.scrollHeight - stage.clientHeight/2;
+      if (moving && level !== previous) {
+        image.getAnimations().forEach(animation => animation.cancel());
+        image.animate([{ transform: 'scale(' + previous / level + ')' }, { transform: 'none' }],
+          { duration: 260, easing: 'cubic-bezier(.18,.76,.21,1)' });
+      }
+      minus.disabled = level===1;
+      plus.disabled = level===3;
+      reset.textContent = Math.round(level*100)+'%';
+      image.style.cursor = level===1 ? 'zoom-in':'zoom-out';
+    }
+    minus.onclick = () => zoom(level-.5);
+    plus.onclick = () => zoom(level+.5);
+    reset.onclick = () => zoom(1);
+    image.onclick = () => zoom(level===1?2:1);
+    if (link.classList.contains('featured-award')) {
+      const pages = link.querySelectorAll('.award-pages img');
+      const switcher = document.createElement('div');
+      switcher.className = 'award-switch';
+      switcher.setAttribute('role','group');
+      switcher.setAttribute('aria-label','iGEM certificate pages');
+      const labels = ['Member certificate','Team award'];
+      const tabs = labels.map((label,i) => {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.setAttribute('aria-pressed',String(i === 0));
+        button.onclick = () => {
+          image.src = pages[i].src;
+          image.alt = i === 0 ? 'iGEM member certificate for Aditya Kumar' : 'iGEM Gold Medal for team IISER Kolkata';
+          tabs.forEach(tab => tab.setAttribute('aria-pressed',String(tab === button)));
+          zoom(1);
+          stage.scrollTo(0,0);
+        };
+        switcher.append(button);
+        return button;
+      });
+      stage.before(switcher);
+    }
+    zoom(1);
+  }
+
+  // Restrict magnetic movement to actions below the hero.
+  let magnet;
+  const release = () => {
+    if (!magnet) return;
+    magnet.style.removeProperty('translate');
+    magnet = null;
+  };
+  document.addEventListener('pointermove',event => {
+    const button = event.target.closest('#work .pill, #work .round-action, #about .pill, .contact-actions .pill, #viewer .pill');
+    if (button!==magnet) release();
+    if (!button || !canTrack(event)) return;
+    const rect = button.getBoundingClientRect();
+    const dx = (event.clientX-rect.left)/rect.width-.5;
+    const dy = (event.clientY-rect.top)/rect.height-.5;
+    magnet = button;
+    button.style.translate = (dx*12)+'px '+(dy*9)+'px';
+  });
+  window.addEventListener('blur',release);
+  document.documentElement.addEventListener('pointerleave',release);
+  motionButton.addEventListener('click',release);
+  reducedMotion.addEventListener('change',release);
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) document.querySelectorAll('flow-diagram').forEach(flow => flow.pause());
+  });
+
+  const meter = document.querySelector('.page-progress');
+  function measureProgress() {
+    const distance = root.scrollHeight - innerHeight;
+    meter.style.transform = 'scaleX(' + (distance > 0 ? Math.min(1,Math.max(0,scrollY/distance)) : 0) + ')';
+  }
+  window.addEventListener('scroll',measureProgress,{ passive:true });
+  new ResizeObserver(measureProgress).observe(document.body);
+  measureProgress();
+  refreshLayout();
+})();

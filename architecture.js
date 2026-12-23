@@ -1,0 +1,309 @@
+// Each column is one step. A nested array offers alternate components at that step.
+(() => {
+  const node = (icon, title, note, description) => ({ icon, title, note, description });
+  const storefronts = [
+    node('react', 'Storefront', 'React', 'Shoppers can browse the catalog and add products to their cart from a conventional product grid.'),
+    node('threedotjs', '3D mall', 'Three.js', 'The walkable mall uses the same product IDs, account and basket as the storefront. Switching views keeps the cart intact.')
+  ];
+  const garden = node('threedotjs', 'Garden trail', 'React + Three.js', 'A guest can choose any of four trails. Each trail has ten narrated stops and an illustrated plant gallery.');
+  const quiz = node('react', 'Quiz', 'React', 'A signed-in learner completes a quiz for one garden. Keeping results separate lets them return to the same trail later.');
+  const reports = node('layers', 'ETL pipelines', 'Daily + hourly', 'The executive report refreshes daily. Other dashboards update hourly, so I checked delays against the schedule for each dataset.');
+  const flows = {
+    market: {
+      'Checkout': [
+        storefronts,
+        node('cloud', 'Pages Function', 'Cloudflare', 'I forward requests through the storefront domain so the browser can keep session cookies on the same origin.'),
+        node('go', 'Go API', 'Render', 'Checkout checks the latest prices and available stock. The longest matching PIN-code prefix sets the delivery fee and estimate.'),
+        node('postgresql', 'PostgreSQL', 'Supabase', 'Both storefronts write to the same order records. The staff dashboard uses those records to manage orders and payment status.')
+      ],
+      'Catalog': [
+        storefronts,
+        node('cloud', 'Edge cache', 'Cloudflare', 'The edge can serve a recent catalog for up to 60 seconds. When it expires, the Pages Function checks for a newer revision.'),
+        [node('redis', 'Snapshot', 'Redis', 'I keep the last successful snapshot available for browsing while the origin refreshes or the API is unavailable.'),
+         node('go', 'Live catalog', 'Go fallback', 'If the snapshot is missing or Redis is unavailable, the function requests the live catalog from the Go API.')],
+        node('screen', 'Product view', 'Shared catalog', 'The product grid and 3D shelves use the same catalog. The order API checks price and inventory again at checkout.')
+      ]
+    },
+    botanists: {
+      'Garden catalog': [
+        garden,
+        node('fastapi', 'FastAPI', 'Public catalog', 'A public endpoint serves the plant catalog so a visitor can explore without creating an account.'),
+        [node('redis', 'Redis', 'Cache hit', 'Popular catalog reads come from Redis, saving a database round trip on repeat visits.'),
+         node('postgresql', 'PostgreSQL', 'Fallback', 'FastAPI can read directly from PostgreSQL when cached data is unavailable. A cache outage does not close the gardens.')],
+        node('cube', 'Plant stop', 'Models + audio', 'The trail combines the plant description with its 3D model and narration. Media assets can load from Supabase Storage.')
+      ],
+      'Quiz progress': [
+        quiz,
+        node('fastapi', 'FastAPI', 'Account + attempt', 'The API associates an attempt with the signed-in learner and the garden they explored.'),
+        node('postgresql', 'PostgreSQL', 'Saved progress', 'The database stores quiz attempts alongside the account so progress survives a new session.'),
+        node('mail', 'Results', 'Resend', 'The app can send quiz results by email, giving learners a record of the garden they completed.')
+      ]
+    },
+    farm: {
+      'Growth forecast': [
+        node('controls', 'Conditions', '10+ inputs', 'Choose a crop and vary inputs such as temperature, humidity, pH, carbon dioxide and nutrient levels.'),
+        node('compute', 'Simulation', '10 crop types', 'The growth model uses the chosen crop and environmental settings to estimate growth. The results are estimates for comparing scenarios.'),
+        node('chart', 'Comparison', 'Recharts', 'Side-by-side charts make it easier to see how a change in the setup affects the projected performance of different crops.'),
+        node('calendar', 'ROI planner', 'Five years', 'The planner estimates break-even timing and projects profit over five years so growers can compare plans before buying equipment.')
+      ],
+      'Daily schedule': [
+        node('react', 'Farm plan', 'React', 'The grower chooses a setup and requests a daily task schedule for the farm.'),
+        node('cloud', 'Edge Function', 'Supabase', 'I connected the planning interface to the model through a Supabase Edge Function.'),
+        node('compute', 'Gemini', 'Task suggestions', 'The model suggests daily tasks and growing tips for the selected setup. These are suggestions for the grower to review.'),
+        node('calendar', 'Calendar', 'ICS export', 'The generated task list can be exported as an ICS file so the grower can use it in a calendar app.')
+      ]
+    },
+    pocketful: {
+      'Redemptions': [
+        node('calendar', 'Scheduled job', 'Go', 'Two runs can overlap when a job is retried. I also added a negative-balance check before processing redemptions.'),
+        node('redis', 'Redis lock', 'Concurrency', 'A lock prevents competing jobs from generating the same redemption file at the same time.'),
+        node('database', 'Database', 'Duplicate check', 'I recheck whether a file already exists before generating it. This also covers a retry that starts after the first run releases the lock.'),
+        node('mail', 'File delivery', 'Scheduled email', 'The job generates the early pay-in file and schedules its delivery. The lock and database check protect different parts of that process.')
+      ],
+      'Worker pool': [
+        node('layers', 'Securities', 'Reference data', 'A background job enriches securities reference records. I added retries for missed jobs.'),
+        node('go', 'Go workers', 'Pool of 50', 'A bounded worker pool limits concurrent work while the job processes many records.'),
+        node('redis', 'Redis', 'Parallel reads', 'Workers fetch the reference values concurrently so independent lookups can run in parallel.'),
+        node('postgresql', 'PostgreSQL', 'Bulk upserts', 'Batched upserts insert new records and update existing ones without a separate write for every record.')
+      ],
+      'UPI AutoPay': [
+        node('calendar', 'Recurring order', 'Up to 600 payments', 'I expanded support from 60 to 600 installments for recurring mutual fund investments.'),
+        node('postgresql', 'Mandate lookup', 'PostgreSQL', 'I moved recurring-order mandate lookups to PostgreSQL so the order service can retrieve the linked mandate.'),
+        node('go', 'Validation', 'Go service', 'The payment flow validates the mandate status and chosen payment mode before proceeding.'),
+        node('exchange', 'BSE Star MF', 'UPI AutoPay', 'I integrated mandate linking and UPI AutoPay for mutual fund orders and added latency tracking for BSE API calls.')
+      ],
+      'Statements': [
+        node('screen', 'QR consent', 'Investor', 'The investor gives consent through a QR-based flow before the service retrieves portfolio statements.'),
+        node('exchange', 'MFCentral', 'Statement request', 'The integration requests the statement after consent. Completion can take longer than the original web request.'),
+        node('go', 'Polling workers', 'Background jobs', 'I parallelized the polling workers so independent requests can progress while the provider prepares each statement.'),
+        node('file', 'Statement', 'API response', 'The service retrieves the completed statement. I documented the API in Swagger for teams integrating the flow.')
+      ],
+      'eSign': [
+        node('file', 'Account change', 'Investor request', 'Changes to bank details, nominees, contact details or trading segments can require a fresh signature. I also added signing for account freezes and closures.'),
+        node('controls', 'Provider choice', 'Feature flags', 'I made provider selection configurable so we could roll out a second signing service to individual account workflows.'),
+        [
+          node('exchange', 'Signzy', 'eSign provider', 'Signzy prepares the signature request. If a provider fails, the service can hand the request to the alternative provider.'),
+          node('exchange', 'Digio', 'eSign provider', 'I kept Digio available alongside Signzy for fallback. I also fixed a case where partner requests reused a document ID.')
+        ],
+        node('go', 'Webhook', 'Signature status', 'The signing provider reports the outcome through a webhook. I connected that callback to the account change service so it can update the request.')
+      ],
+      'Face match': [
+        node('file', 'Document', 'KYC upload', 'A new identity document needs a fresh verification request. I updated the upload flow to clear stale authorization data.'),
+        node('database', 'MongoDB', 'File reference', 'Storing an expiring URL can leave a later review with a broken link. I kept the document location available for future checks.'),
+        node('cloud', 'Amazon S3', 'Temporary link', 'I generate a presigned URL when the service needs the image, so a later request can get a fresh link.'),
+        node('exchange', 'HyperVerge', 'Face match', 'The service passes the temporary image link to HyperVerge for the face comparison.')
+      ]
+    },
+    maq: {
+      'Monitoring': [
+        reports,
+        node('database', '75+ datasets', 'Executive + Clarity', 'I brought the health checks for active reporting datasets together so on-call engineers could compare issues across reports.'),
+        node('compute', 'Kusto queries', 'KQL', 'The checks compare freshness, record counts and schema. A report can be current and still have the wrong number of rows.'),
+        node('chart', 'Dashboard', 'On-call review', 'A shared view helps engineers locate recurring delays. I adjusted pipeline schedules to improve report timeliness.')
+      ],
+      'Alerts': [
+        reports,
+        node('python', 'Python', 'Pipeline checks', 'I built a tool that monitors pipeline data and alerts the on-call team when a problem needs attention.'),
+        node('bell', 'Notifications', 'Slack, phone, email', 'I connected alerts to the channels engineers already use so they could respond promptly.'),
+        node('controls', 'Triage', 'On-call team', 'Engineers can review the affected data and trace repeated delays to the underlying pipeline schedule.')
+      ]
+    },
+    esolei: {
+      'Research dashboard': [
+        node('layers', 'Lab data', '50+ sources', 'The team needed to compare results from multiple sources that previously required manual spreadsheet lookups.'),
+        node('exchange', 'Flask API', 'REST integrations', 'I used Flask to bring the data into one application so researchers could work from a shared interface.'),
+        node('screen', 'Search', 'JavaScript', 'The interface lets researchers find and combine datasets using a mobile-friendly layout built with Tailwind CSS.'),
+        node('chart', 'Charts', 'Chart.js', 'I built dashboards for the team to present its results at iGEM Paris 2024, where the team won a gold medal.')
+      ]
+    }
+  };
+
+  const paths = {
+    cloud:'M7 19a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1A4.5 4.5 0 0 1 18 19Z',
+    database:'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
+    screen:'M3 4h18v13H3zM12 17v4m-4 0h8M3 8h18',
+    compute:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+    controls:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h2m4 0h12M8 4v4m9 2v4M5 16v4',
+    chart:'M3 3v18h18M7 16v-5m5 5V7m5 9V4',
+    cube:'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10',
+    mail:'M2 5h20v14H2zM2 5l10 8 10-8',
+    file:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 5h6',
+    calendar:'M3 5h18v16H3zM7 3v5m10-5v5M3 10h18m-13 5h3',
+    exchange:'M3 7h17l-4-4M21 17H4l4 4',
+    layers:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+    bell:'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zm6 3q2 3 4 0'
+  };
+  function icon(key) {
+    if (!paths[key]) return '<img alt="" src="assets/marks/' + key + '.svg">';
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
+  }
+  // Build connectors from the actual button edges after fonts or layout change.
+  function drawWires(graph, columns) {
+    const svg = graph.querySelector('.wires');
+    const frame = graph.getBoundingClientRect();
+    if (!frame.width || !frame.height) return;
+    const vertical = getComputedStyle(graph).flexDirection === 'column';
+    function port(button, input) {
+      const box = button.getBoundingClientRect();
+      return vertical
+        ? [box.left + box.width / 2 - frame.left, (input ? box.top : box.bottom) - frame.top]
+        : [(input ? box.left : box.right) - frame.left, box.top + box.height / 2 - frame.top];
+    }
+    const wires = [];
+    columns.slice(1).forEach((column, i) => {
+      for (const from of columns[i]) for (const to of column) {
+        const [x,y] = port(from, false);
+        const [u,v] = port(to, true);
+        const mid = vertical ? (v + y) / 2 : (x + u) / 2;
+        const curve = vertical ? `C${x} ${mid} ${u} ${mid} ${u} ${v}` : `C${mid} ${y} ${mid} ${v} ${u} ${v}`;
+        const d = `M${x} ${y} ${curve}`;
+        const tip = vertical ? `M${u-4} ${v-7}l4 5 4-5` : `M${u-7} ${v-4}l5 4-5 4`;
+        wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${column.indexOf(to)}" style="--delay:${i * .8}s"><path d="${d}"/><path d="${tip}"/>
+          <path class="packet" pathLength="1" d="${d}"/></g>`);
+      }
+    });
+    svg.innerHTML = wires.join('');
+    graph.closest('flow-diagram').highlightRoute();
+  }
+
+  class FlowDiagram extends HTMLElement {
+    connectedCallback() {
+      if (this.observer) return;
+      const choices = flows[this.dataset.flow];
+      const names = Object.keys(choices);
+      const heading = this.dataset.concept ? 'Conceptual workflow' : 'System architecture';
+      this.innerHTML = `
+        <div class="flow-head">
+          <h4>${heading}</h4>
+          <div class="flow-choices" role="group" aria-label="Choose a workflow">
+            ${names.map(n => names.length === 1 ? '' : `<button type="button">${n}</button>`).join('')}
+          </div>
+        </div>
+        <div class="flow-body">
+          <div class="flow-graph"></div>
+          <div class="flow-inspector">
+            <div class="step-readout" aria-live="polite" aria-atomic="true">
+              <span class="step-index micro"></span>
+              <div><strong></strong><p></p></div>
+            </div>
+            <div class="flow-controls">
+              <button type="button" class="trace" aria-pressed="false">Play flow</button>
+              <button type="button" class="step-back" aria-label="Previous step">←</button>
+              <button type="button" class="step-next" aria-label="Next step">→</button>
+            </div>
+          </div>
+        </div>`;
+      this.graph = this.querySelector('.flow-graph');
+      this.play = this.querySelector('.trace');
+      this.choices = [...this.querySelectorAll('.flow-choices button')];
+      this.choices.forEach((button,i) => {
+        button.onclick = () => this.build(choices[names[i]], i);
+      });
+      this.querySelector('.step-back').onclick = () => this.step(-1);
+      this.querySelector('.step-next').onclick = () => this.step(1);
+      this.play.onclick = () => {
+        if (this.timer) {
+          this.pause();
+          this.classList.add('held');
+          return;
+        }
+        this.classList.remove('held');
+        if (this.index === this.columns.length - 1) this.select(this.route[0]);
+        this.classList.add('tracing');
+        this.play.setAttribute('aria-pressed','true');
+        this.play.textContent = 'Pause';
+        this.timer = setInterval(() => {
+          this.select(this.route[this.index + 1]);
+          if (this.index === this.columns.length - 1) this.pause();
+        }, 3300);
+      };
+      this.observer = new ResizeObserver(() => drawWires(this.graph, this.columns));
+      this.visibility = new IntersectionObserver(([entry]) => {
+        this.classList.toggle('on-screen',entry.isIntersecting);
+        if (!entry.isIntersecting) this.pause();
+      });
+      this.visibility.observe(this);
+      this.build(choices[names[0]],0);
+    }
+    disconnectedCallback() {
+      this.pause();
+      this.observer.disconnect();
+      this.visibility.disconnect();
+      this.observer = null;
+    }
+    build(stages, current) {
+      this.pause();
+      this.choices.forEach((button,i) => button.setAttribute('aria-pressed',String(i === current)));
+      this.observer.disconnect();
+      this.graph.innerHTML = '<svg class="wires" aria-hidden="true" width="100%" height="100%"></svg>';
+      this.graph.setAttribute('role','group');
+      this.graph.setAttribute('aria-label','Select a component for details');
+      this.columns = stages.map((step,index) => {
+        const group = document.createElement('div');
+        group.className = 'flow-stage';
+        this.graph.append(group);
+        return [step].flat().map(data => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'node';
+          button.stepIndex = index;
+          button.info = data;
+          button.innerHTML = `<span class="node-icon">${icon(data.icon)}</span>
+            <span><strong>${data.title}</strong><small>${data.note}</small></span>`;
+          const choose = () => { this.pause(); this.select(button); };
+          button.onclick = choose;
+          button.onfocus = () => { if (button.matches(':focus-visible')) choose(); };
+          // Scrolling a diagram under a stationary mouse should not change its step.
+          button.onpointermove = event => {
+            if (!this.timer && event.pointerType === 'mouse' && button.getAttribute('aria-pressed') !== 'true') {
+              this.select(button);
+            }
+          };
+          group.append(button);
+          this.observer.observe(button);
+          return button;
+        });
+      });
+      this.route = this.columns.map(column => column[0]);
+      this.observer.observe(this.graph);
+      this.select(this.route[0]);
+      drawWires(this.graph,this.columns);
+    }
+    select(button) {
+      this.index = button.stepIndex;
+      this.route[this.index] = button;
+      for (const item of this.columns.flat()) {
+        item.setAttribute('aria-pressed',String(item === button));
+        item.classList.toggle('visited', item.stepIndex < this.index && this.route[item.stepIndex] === item);
+      }
+      this.highlightRoute();
+      this.querySelector('.step-index').textContent = '0' + (this.index+1) + ' / 0' + this.columns.length;
+      this.querySelector('.step-readout strong').textContent = button.info.title;
+      this.querySelector('.step-readout p').textContent = button.info.description;
+      if (!this.timer) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
+    }
+    highlightRoute() {
+      for (const wire of this.graph.querySelectorAll('g[data-stage]')) {
+        const i = Number(wire.dataset.stage);
+        const onRoute = this.columns[i][wire.dataset.from] === this.route[i]
+          && this.columns[i+1][wire.dataset.to] === this.route[i+1];
+        wire.classList.toggle('next-wire', onRoute && i === this.index);
+        wire.classList.toggle('passed', onRoute && i < this.index);
+      }
+    }
+    step(offset) {
+      this.pause();
+      this.select(this.route[(this.index + offset + this.route.length) % this.route.length]);
+    }
+    pause() {
+      this.classList.remove('tracing','held');
+      clearInterval(this.timer);
+      this.timer = null;
+      this.play.textContent = this.columns && this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
+      this.play.setAttribute('aria-pressed','false');
+    }
+  }
+  customElements.define('flow-diagram',FlowDiagram);
+
+})();

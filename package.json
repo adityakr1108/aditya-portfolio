@@ -1,0 +1,10 @@
+{
+  "name": "aditya-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "npm run build && npx --yes wrangler@4.169.1 pages dev dist --ip 127.0.0.1 --port 8788 --compatibility-date=2025-08-01",
+    "test": "node --test tests/contact.test.mjs"
+  }
+}

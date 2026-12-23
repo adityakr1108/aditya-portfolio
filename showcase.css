@@ -1,0 +1,482 @@
+/* Section treatments share the masthead's existing colors and type. */
+.accent { color: var(--accent) }
+.page-progress {
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+:is(#work, #about, #experience, #credentials, #viewer) { position: relative; isolation: isolate }
+:is(#work, #about, #experience, #credentials, #viewer)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .035;
+  mask-image: linear-gradient(transparent,black 6% 94%,transparent);
+}
+#work::before, #about::before, #credentials::before, #experience::before { inset-inline: calc(-1 * var(--gutter)) }
+:is(#work, #about, .contact-actions, #viewer) .pill, #work .round-action {
+  transition: translate .32s var(--ease), color .25s, border-color .25s, background-color .25s;
+}
+
+/* Project index and selected work */
+.project-choices {
+  --selected: 0;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  position: relative;
+  margin-block: clamp(2.1rem,4vw,5rem) clamp(1.6rem,3vw,3.8rem);
+  border-bottom: 1px solid var(--line);
+}
+.project-choices::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  width: calc(100% / 3);
+  height: 2px;
+  background: var(--accent);
+  transform: translateX(calc(100% * var(--selected)));
+  transition: transform .45s var(--ease);
+}
+.project-choices button {
+  text-align: left;
+  display: flex;
+  align-items: baseline;
+  gap: clamp(.55rem,1.25vw,1.4rem);
+  padding-block: 1.3rem;
+  font-size: clamp(1.25rem,2.15vw,2.25rem);
+  letter-spacing: -.035em;
+  font-weight: 520;
+  color: var(--muted);
+  transition: color .23s;
+}
+.project-choices button:is(:hover,[aria-pressed=true]) { color: var(--fg) }
+.project-choices button[aria-pressed=true] span { color: var(--accent) }
+.project-choices span { font-variant-numeric: tabular-nums }
+.project-grid.explorer { display: block; margin-top: 0 }
+.explorer .project:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1.32fr 1fr;
+  gap: clamp(2rem,5vw,6.3rem);
+  align-items: center;
+  margin: 0;
+}
+.explorer .project-image { aspect-ratio: 1.72 }
+.explorer .project-link, .project-copy { min-width: 0 }
+.explorer .project .mockup { width: 74% }
+.explorer .project-copy h3, .case-copy h2, .gallery-heading h2 {
+  font-size: clamp(2.25rem,4.8vw,5.9rem);
+  letter-spacing: -.058em;
+  font-weight: 590;
+  line-height: 1;
+  margin-top: .72rem;
+  text-transform: none;
+}
+.explorer .project-copy h3 { text-wrap: balance }
+.project-copy .project-summary { max-width: 41ch; font-size: clamp(.975rem,1.16vw,1.25rem); letter-spacing: -.012em }
+.project-copy .tags { margin-top: 1.3rem }
+.project-copy .notes { max-width: none; margin-top: 1.25rem }
+.project-copy .notes summary { padding-block: .68rem }
+.project-copy .project-links { margin-top: 1.6rem }
+.project-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: clamp(.8rem,1.45vw,2rem); row-gap: .75rem }
+.project-links .text-link { font-size: inherit; white-space: nowrap }
+.project-links .pill { border-color: var(--accent); background: var(--accent); color: var(--bg); padding-inline: 1.3em }
+.project-links .pill:is(:hover,:focus-visible) { border-color: var(--fg) }
+
+/* A flow can live in a case study, the work section or a timeline entry. */
+flow-diagram { display: block; container-type: inline-size; min-width: 0 }
+.explorer > flow-diagram { margin-top: clamp(2rem,3.8vw,4rem) }
+.flow-head, .flow-controls, .flow-choices, .flow-inspector, .viewer-controls, .zoom-tools {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.flow-head {
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+.flow-head h4 { font-size: clamp(1.25rem,2.15cqw,2rem); font-weight: 530; margin: 0; letter-spacing: -.035em }
+.flow-choices { flex-wrap: wrap; gap: .4rem }
+.flow-choices:empty { display: none }
+.flow-choices button {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: clamp(.8rem,1.16cqw,.96rem);
+  padding: .5rem 1rem;
+  border-radius: 2rem;
+  border: 1px solid transparent;
+}
+.flow-choices button[aria-pressed=true] { border-color: #555; background-color: #222; color: var(--fg) }
+.flow-choices button:hover { color: var(--fg) }
+.flow-body {
+  border-radius: 1.25rem;
+  border: 1px solid #333;
+  background: #151515;
+  overflow: hidden;
+}
+.flow-graph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: clamp(2.25rem,4cqw,4rem) 4%;
+  min-height: clamp(195px,19cqw,285px);
+  background: radial-gradient(ellipse at 20% 80%,#ff572e08,transparent 55%),
+    radial-gradient(#343434 .8px,transparent 1px) center / 17px 17px;
+}
+.flow-stage { position: relative; width: 20%; display: grid; gap: .95rem; min-width: 0 }
+.node {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: clamp(.45rem,1cqw,1rem);
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: clamp(.85rem,1.4cqw,1.6rem) clamp(.65rem,1.15cqw,1.35rem);
+  background: linear-gradient(145deg,#252525,#1c1c1c);
+  border: 1px solid #454545;
+  border-radius: .85rem;
+  box-shadow: 0 6px 16px #0004;
+  transition: background-color .25s, border-color .25s, box-shadow .25s;
+}
+.node:hover { border-color: #aaa }
+.node[aria-pressed=true] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 24px #ff572e0e, 0 0 24px #ff572e10;
+  background: linear-gradient(145deg,#35231f,#1e1a19);
+}
+.node-icon { display: grid; place-items: center; flex: 0 0 clamp(1.55rem,2.7cqw,2.75rem); color: #dfdfdf }
+.node-icon img, .sky button img { filter: brightness(0) invert(93%) }
+.node-icon img, .node-icon svg { width: 100%; aspect-ratio: 1; object-fit: contain }
+.node:is([aria-pressed=true],.visited) .node-icon { color: var(--accent) }
+.node:is([aria-pressed=true],.visited) img { filter: brightness(0) saturate(100%) invert(49%) sepia(64%) saturate(3955%) hue-rotate(341deg) brightness(105%) }
+.node strong, .node small { display: block; line-height: 1.3; overflow-wrap: anywhere }
+.node strong { font-size: clamp(.85rem,1.35cqw,1.32rem); font-weight: 570; letter-spacing: -.023em }
+.node small { margin-top: .22rem; color: #b6b6b6; font-size: clamp(.71rem,1.08cqw,.95rem) }
+.wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: none; stroke: #737373; stroke-width: 1.3; stroke-linecap: round }
+.wires .packet { display: none; stroke: var(--accent); stroke-width: 3.25; stroke-dasharray: .16 1; stroke-dashoffset: .17 }
+.moving flow-diagram.on-screen .packet { display: block; animation: packet 3.25s linear var(--delay) infinite }
+.wires .passed { stroke: var(--accent) }
+.moving flow-diagram.tracing .packet, .moving flow-diagram.held .packet { display: none }
+.moving flow-diagram.tracing.on-screen .next-wire .packet {
+  display: block;
+  animation: trace 1.65s ease-in-out infinite;
+}
+@keyframes trace { from { stroke-dashoffset: .17 } to { stroke-dashoffset: -1.01 } }
+@keyframes packet { 0% { stroke-dashoffset: .17 } 31%,100% { stroke-dashoffset: -1.01 } }
+.flow-inspector {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: clamp(1.05rem,2cqw,1.95rem) 3%;
+  background: #1b1b1b;
+  gap: 2rem;
+}
+.step-readout { display: flex; align-items: baseline; gap: clamp(.8rem,2cqw,2rem); min-height: 5rem }
+.step-index { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums }
+.step-readout strong { font-size: clamp(1rem,1.45cqw,1.35rem); font-weight: 570; letter-spacing: -.02em }
+.step-readout p { margin-top: .25rem; color: #c0c0c0; font-size: clamp(.9rem,1.15cqw,1.06rem); max-width: 78ch; text-wrap: pretty }
+.flow-controls button, .viewer-controls button, .zoom-tools button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #505050;
+  width: 44px;
+  height: 44px;
+  font: 1.22rem/1 Arial;
+  transition: border-color .22s, background-color .22s, color .22s;
+}
+.flow-controls .trace, .zoom-tools button:nth-child(2) {
+  font: 560 .85rem/1 Geist, Arial, sans-serif;
+  border-radius: 44px;
+  width: 104px;
+}
+.trace[aria-pressed=true] { color: var(--accent); border-color: var(--accent) }
+:is(.viewer-controls,.flow-controls,.zoom-tools) button:enabled:hover { color: var(--bg); background: var(--fg); border-color: var(--fg) }
+
+@container (max-width: 1000px) {
+  .node { flex-direction: column; text-align: center }
+  .node-icon { width: 1.8rem }
+  .flow-inspector { gap: .95rem }
+  .step-readout { min-height: 6.4rem }
+}
+@container (max-width: 710px) {
+  .flow-head { gap: .7rem; margin-bottom: .8rem }
+  .flow-choices { gap: .25rem }
+  #pocketful .flow-choices { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
+  .flow-choices button { min-height: 42px; padding: .5rem .75rem }
+  .flow-inspector { flex-direction: column; align-items: stretch; padding: 1rem }
+  .flow-controls { justify-content: flex-end }
+  .flow-controls .trace { margin-right: auto }
+  .flow-graph { flex-direction: column; gap: 1.7rem; padding: 1.3rem .8rem }
+  .flow-stage { width: 100%; display: flex; justify-content: center; gap: .55rem }
+  .node { max-width: 16rem; flex-direction: row; padding: .7rem 1rem; text-align: left }
+  .flow-stage:has(> :nth-child(2)) .node { flex-direction: column; padding: .6rem .35rem; text-align: center; gap: .2rem }
+  .node-icon { flex-basis: 1.5rem; width: 1.5rem }
+  .node strong { font-size: .9rem }
+  .step-readout { display: block; min-height: 7.7rem }
+  .step-index { float: right; padding: .3rem 0 .1rem .5rem }
+}
+
+/* Skills constellation */
+.constellation:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0,1.1fr) 1fr;
+  align-items: center;
+  gap: 7vw;
+  padding: 2.7rem 5%;
+}
+.sky {
+  position: relative;
+  isolation: isolate;
+  width: min(100%,33rem);
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side,#ff572e10,transparent 90%);
+}
+.sky::before,.sky::after {
+  position: absolute;
+  content: "";
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px solid #474747;
+  z-index: -1;
+}
+.sky::after { inset: 22%; border-style: dashed; animation: turn 85s linear infinite }
+.sky .monogram {
+  position: absolute;
+  inset: 23%;
+  width: 54%;
+  height: 54%;
+  mask-image: radial-gradient(ellipse,black 41%,transparent 70%);
+  mix-blend-mode: screen;
+}
+.spoke {
+  position: absolute;
+  width: 1.5px;
+  height: 41%;
+  bottom: 50%;
+  left: 50%;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--direction));
+  background: linear-gradient(var(--accent),transparent 72%);
+  transition: transform .55s var(--ease);
+}
+.sky button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  translate: -50% -50%;
+  width: max(44px,14.5%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1b1b1b;
+  border: 1px solid #404040;
+  transition: background .3s, scale .3s var(--ease);
+}
+.sky button img { width: 52%; aspect-ratio: 1; object-fit: contain }
+.sky button[aria-pressed=true] { scale: 1.095; background: var(--accent); border-color: var(--accent) }
+.sky button[aria-pressed=true] img { filter: brightness(0) }
+.skill-story .micro { color: var(--accent) }
+.skill-story h4 { font-size: clamp(2.1rem,5vw,6rem); line-height: 1; font-weight: 570; letter-spacing: -.055em; margin: .75rem 0 1rem }
+.skill-story p { max-width: 39ch; min-height: 5.8em; font-size: clamp(1rem,1.38vw,1.4rem); color: #bbb; letter-spacing: -.015em }
+.skill-story a { display: inline-block; padding-block: .8rem }
+.constellation + dl { border-top: 1px solid var(--line); padding-top: 1.9rem }
+
+/* The line grows along the chronological entries as they scroll into view. */
+.timeline {
+  --line-inset: clamp(26px,2.75vw,46px);
+  --timeline: 1;
+  position: relative;
+  padding-left: calc(2 * var(--line-inset) + clamp(1.2rem,2.75vw,3rem));
+}
+.timeline::before, .timeline::after {
+  position: absolute;
+  content: "";
+  width: 2px;
+  left: var(--line-inset);
+  inset-block: clamp(2rem,4.3vw,5rem) 0;
+  background: #353535;
+}
+.timeline::after {
+  background: var(--accent);
+  transform: scaleY(var(--timeline));
+  transform-origin: center top;
+}
+.timeline .role { column-gap: 4vw; row-gap: 2rem }
+.timeline .role-identity { position: relative }
+.company-mark {
+  position: absolute;
+  top: 0;
+  left: calc(-2 * var(--line-inset) - clamp(1.2rem,2.75vw,3rem) + 1px);
+  display: grid;
+  place-items: center;
+  width: calc(2 * var(--line-inset));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 8px var(--bg);
+  z-index: 2;
+}
+.company-mark img { width: 81%; object-fit: contain }
+/* The full vector wordmarks are framed to show just their original icons. */
+#pocketful .company-mark { background: #5300f4 }
+#pocketful .company-mark img { position: absolute; width: 504.62%; left: -23.59%; top: -20.51% }
+#esolei .company-mark { background: #1b221d; border: 1px solid #43523a }
+#esolei .company-mark img { position: absolute; width: 152%; clip-path: inset(25% 24% 25% 23%) }
+#education .company-mark img { position: absolute; width: 286%; left: -5.6%; top: -25.4% }
+.timeline .role h3 { font-size: clamp(2rem,4.1vw,4.6rem) }
+.role-system { grid-column: 1/-1; min-width: 0 }
+.role-system summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  padding-block: .5rem;
+  gap: 1rem;
+  cursor: pointer;
+  font-weight: 560;
+  letter-spacing: -.035em;
+  font-size: clamp(1.35rem,2.3vw,2.4rem);
+}
+.role-system summary::-webkit-details-marker { display: none }
+.role-system summary span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid #555; border-radius: 50% }
+.role-system summary span::before { content: '+'; font: 1.5rem/1 Arial; transition: transform .3s }
+.role-system[open] summary span::before { transform: rotate(45deg) }
+.role-system summary:is(:focus-visible,:hover) span { background: var(--fg); color: var(--bg) }
+.role-system flow-diagram { margin-top: 1rem }
+.role-system .flow-head h4 { font-size: .83rem; font-weight: 490; color: var(--muted); letter-spacing: .025em; text-transform: uppercase }
+
+/* Full-screen project stories and certificates */
+#viewer {
+  position: fixed;
+  z-index: auto;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 5rem;
+  background: var(--bg);
+}
+#viewer::before { position: fixed; pointer-events: none }
+.viewer-bar { position: sticky; top: 0; z-index: 5; background: #101010f5; border-bottom: 1px solid var(--line) }
+.viewer-bar .wrap, .case-foot, .gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+.viewer-bar .wrap { padding-block: .8rem }
+.viewer-controls .dismiss { color: var(--bg); background: var(--fg); font-size: 1.65rem; margin-left: .75rem }
+.viewer-controls .dismiss:enabled:hover { background: var(--accent); border-color: var(--accent) }
+.viewer-counter { color: #bbb; white-space: pre; font-variant-numeric: tabular-nums }
+.viewer-content { padding-bottom: 4rem }
+.case-opening {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  margin: 0;
+  padding-block: clamp(1.85rem,3.25vw,4.5rem);
+  gap: 4vw;
+}
+#viewer-title { text-wrap: balance }
+.case-copy p { font-size: clamp(1.15rem,1.7vw,1.9rem); line-height: 1.27; margin: .85rem 0 1.2rem; letter-spacing: -.03em; color: #bdbbb9 }
+.case-opening .project-image { aspect-ratio: 2.1; pointer-events: none }
+.case-opening .mockup { width: 63%; transform: none }
+.case-opening .project-links { margin-top: 0 }
+.case-story {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 3rem;
+  margin-block: clamp(2.5rem,4.7vw,6rem);
+}
+.case-story section { border-top: 1px solid #424242; padding-top: 1.1rem }
+.case-story h3, .case-foot h3 { font-weight: 540; letter-spacing: -.04em; font-size: clamp(1.5rem,2.35vw,2.6rem) }
+.case-story p, #viewer .project-notes { color: #bbb; line-height: 1.6; margin-top: .75rem; text-wrap: pretty }
+.case-foot { padding-top: 1.3rem; border-top: 1px solid #424242; flex-wrap: wrap }
+#viewer .project-notes { max-width: 75ch }
+.gallery-heading { padding-block: 1.5rem; flex-wrap: wrap }
+.gallery-heading h2 { font-size: clamp(1.75rem,3.35vw,3.6rem); margin-top: .38rem }
+.zoom-stage {
+  height: clamp(16rem,calc(100dvh - 20rem),62rem);
+  overflow: auto;
+  border-radius: .85rem;
+  background: #1b1b1b;
+}
+.zoom-canvas { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center; padding: .95rem }
+.zoom-canvas img { min-width: 0; width: 100%; height: 100%; object-fit: contain; min-height: 0; user-select: none }
+.zoom-tools { justify-content: center; margin-block: 1.25rem }
+.zoom-tools button:disabled { opacity: .35; cursor: default }
+.gallery-view .viewer-content { padding-bottom: 0 }
+.award-switch {
+  display: flex;
+  justify-content: center;
+  gap: .45rem;
+  margin-bottom: .8rem;
+}
+.award-switch button {
+  font-size: clamp(.75rem,1.04vw,.95rem);
+  color: var(--muted);
+  padding: .6em 1em;
+  border-radius: 2rem;
+  border: 1px solid transparent;
+}
+.award-switch button[aria-pressed=true] { color: var(--fg); background: #242424; border-color: #555 }
+.award-switch button:hover { color: var(--fg) }
+.gallery-view:has(.award-switch) .zoom-stage { height: clamp(19rem,calc(100dvh - 22rem),65rem) }
+#pocketful .role-results { display: grid; grid-template-columns: repeat(3,1fr); gap: .72rem }
+#pocketful .role-results dt { font-size: clamp(1.12rem,2.1vw,2.45rem) }
+#pocketful .role-results dd { font-size: clamp(.74rem,1vw,.88rem); line-height: 1.4; margin-top: .3rem }
+@media (max-width: 760px) {
+  .gallery-view:has(.award-switch) .zoom-stage { height: min(56dvh,115vw) }
+  #pocketful .role-results dt { font-size: clamp(1rem,4.4vw,1.5rem) }
+  #pocketful .role-results dd { font-size: clamp(.7rem,2.95vw,.82rem) }
+}
+
+
+@media (max-width: 1100px) {
+  .explorer .project:not([hidden]) { grid-template-columns: 1fr 1fr; gap: 3vw }
+  .explorer .project-image, .case-opening .project-image { aspect-ratio: 1.34 }
+  .explorer .project .mockup, .case-opening .mockup { width: 84% }
+  .project-copy .project-links { margin-top: 1rem }
+  .project-copy .project-summary { margin-top: .8rem }
+  .project-copy .tags { margin-top: .95rem }
+  .project-copy .notes { margin-top: 1rem }
+  .timeline .role { grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); column-gap: 3vw }
+  .timeline .role h3 { font-size: clamp(1.8rem,3.6vw,3rem) }
+  .timeline .role-results { flex-wrap: wrap; gap: 1rem }
+}
+@media (max-width: 760px) {
+  .project-choices button { display: block; font-size: clamp(.86rem,3.4vw,1.3rem); line-height: 1.25; padding: .6rem .2rem 1rem 0; text-wrap: balance }
+  .project-choices button span { display: block; margin-bottom: .6rem; font-size: .68rem }
+  .project-choices { margin-block: 2rem 1.45rem; align-items: start }
+  .explorer .project:not([hidden]), .case-opening, .case-story, .timeline .role, .constellation:not([hidden]) { grid-template-columns: minmax(0,1fr); gap: 1.55rem }
+  .explorer .project-image, .case-opening .project-image { aspect-ratio: 1.65 }
+  .project-copy .project-links { column-gap: 1rem }
+  .project-copy .project-links .pill { font-size: .71rem; padding-inline: .82rem }
+  .case-opening { padding-block: 1.6rem }
+  .case-story { gap: 1.5rem }
+  .case-story p, #viewer .project-notes { font-size: .93rem }
+  .timeline { --line-inset: 19px; padding-left: 3.25rem }
+  .timeline::before, .timeline::after { width: 1px }
+  .company-mark { left: -3.25rem; box-shadow: 0 0 0 5px var(--bg) }
+  .role-system { margin-left: -3.15rem; position: relative; z-index: 3; background: var(--bg); padding-block: .4rem }
+  .role-system summary { font-size: 1.35rem }
+  .role-results dt { font-size: 1.35rem }
+  .constellation:not([hidden]) { padding: 1.15rem 0; gap: 1rem }
+  .sky { max-width: 23rem }
+  .skill-story { text-align: center }
+  .skill-story p { min-height: 6em; margin-inline: auto }
+  .viewer-bar .wrap { padding-block: .65rem; gap: .25rem }
+  .viewer-controls { gap: .25rem }
+  .viewer-controls .dismiss { margin-left: .15rem }
+  .viewer-counter { font-size: .675rem; white-space: normal }
+  .gallery-heading { padding-block: 1rem }
+  .zoom-stage { height: min(55dvh,95vw) }
+  .zoom-canvas { padding: .35rem }
+}

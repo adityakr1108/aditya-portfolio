@@ -7,10 +7,19 @@ function error(status, message) {
 }
 
 async function publish(request, env) {
-  const expected = env.RESUME_TOKEN_SHA256?.trim().toLowerCase();
-  if (!env.RESUME_KV || !/^[a-f0-9]{64}$/.test(expected ?? '')) {
-    return error(503, 'Resume publishing is not configured.');
+  // Report only fixed configuration labels, never binding values or request headers.
+  const issues = [];
+  if (!env.RESUME_KV) issues.push('RESUME_KV missing');
+  else if (typeof env.RESUME_KV.get !== 'function' || typeof env.RESUME_KV.put !== 'function') {
+    issues.push('RESUME_KV is not a KV namespace');
   }
+  const expected = typeof env.RESUME_TOKEN_SHA256 === 'string'
+    ? env.RESUME_TOKEN_SHA256.trim().toLowerCase() : '';
+  if (!expected) issues.push('RESUME_TOKEN_SHA256 missing or empty');
+  else if (expected.startsWith('resume_token_sha256=')) issues.push('RESUME_TOKEN_SHA256 includes the variable name');
+  else if (expected.length !== 64) issues.push('RESUME_TOKEN_SHA256 must contain exactly 64 characters');
+  else if (!/^[a-f0-9]{64}$/.test(expected)) issues.push('RESUME_TOKEN_SHA256 contains non-hex characters');
+  if (issues.length) return error(503, issues.join('. '));
   const token = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization'))?.[1];
   if (!token) return error(401, 'Unauthorized');
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));

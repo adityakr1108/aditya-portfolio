@@ -80,3 +80,25 @@ test('unconfigured or failed storage never reports upload success', async () => 
   assert.equal((await put()).status, 503);
   assert.deepEqual(Buffer.from(await (await call()).arrayBuffer()), pdf);
 });
+
+test('configuration diagnostics distinguish binding errors without disclosing values', async () => {
+  const { env, call, data } = fixture();
+  async function check(message) {
+    const response = await call('/resume', { method: 'PUT' });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: message });
+    assert.equal(data.size, 0);
+  }
+  env.RESUME_TOKEN_SHA256 = 'RESUME_TOKEN_SHA256=' + digest;
+  await check('RESUME_TOKEN_SHA256 includes the variable name');
+  env.RESUME_TOKEN_SHA256 = digest.slice(1);
+  await check('RESUME_TOKEN_SHA256 must contain exactly 64 characters');
+  env.RESUME_TOKEN_SHA256 = 'z' + digest.slice(1);
+  await check('RESUME_TOKEN_SHA256 contains non-hex characters');
+  env.RESUME_TOKEN_SHA256 = digest;
+  env.RESUME_KV = 'portfolio-resume';
+  await check('RESUME_KV is not a KV namespace');
+  delete env.RESUME_KV;
+  delete env.RESUME_TOKEN_SHA256;
+  await check('RESUME_KV missing. RESUME_TOKEN_SHA256 missing or empty');
+});

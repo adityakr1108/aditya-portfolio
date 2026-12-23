@@ -314,7 +314,27 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   transform-origin: center top;
 }
 .timeline .role { column-gap: 4vw; row-gap: 2rem }
+.timeline .role-sidebar { align-self: stretch; min-width: 0; z-index: 2 }
 .timeline .role-identity { position: relative }
+@media (min-width: 761px) and (min-height: 520px) {
+  .timeline .role-identity { position: sticky; top: 5.5rem }
+}
+.timeline .role-identity::before {
+  content: "";
+  position: absolute;
+  inset: -.4rem auto auto calc(-2 * var(--line-inset) - clamp(1.2rem,2.75vw,3rem) - .4rem + 1px);
+  width: calc(2 * var(--line-inset) + .8rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--accent),0 0 28px #ff572e2b;
+  opacity: 0;
+  transition: opacity .25s;
+  z-index: 3;
+  pointer-events: none;
+}
+.timeline .is-current .role-identity::before { opacity: 1 }
+.timeline .date { transition: color .25s }
+.timeline .role:not(.is-current) .date { color: var(--muted) }
 .company-mark {
   position: absolute;
   top: 0;
@@ -386,6 +406,8 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 }
 #viewer-title { text-wrap: balance }
 .case-copy p { font-size: clamp(1.15rem,1.7vw,1.9rem); line-height: 1.27; margin: .85rem 0 1.2rem; letter-spacing: -.03em; color: #bdbbb9 }
+.case-problem { max-width: 46ch; line-height: 1.5; color: #ccc; margin-bottom: 1.6rem }
+.case-problem span { display: block; margin-bottom: .35rem }
 .case-opening .project-image { aspect-ratio: 2.1; pointer-events: none }
 .case-opening .mockup { width: 63%; transform: none }
 .case-opening .project-links { margin-top: 0 }
@@ -396,6 +418,8 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   margin-block: clamp(2.5rem,4.7vw,6rem);
 }
 .case-story section { border-top: 1px solid #424242; padding-top: 1.1rem }
+.case-story section:last-child { border-color: var(--accent) }
+.case-story section:last-child h3 { color: var(--accent) }
 .case-story h3, .case-foot h3 { font-weight: 540; letter-spacing: -.04em; font-size: clamp(1.5rem,2.35vw,2.6rem) }
 .case-story p, #viewer .project-notes { color: #bbb; line-height: 1.6; margin-top: .75rem; text-wrap: pretty }
 .case-foot { padding-top: 1.3rem; border-top: 1px solid #424242; flex-wrap: wrap }
@@ -413,6 +437,48 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .zoom-tools { justify-content: center; margin-block: 1.25rem }
 .zoom-tools button:disabled { opacity: .35; cursor: default }
 .gallery-view .viewer-content { padding-bottom: 0 }
+.pipeline-description { max-width: 44ch; color: var(--muted); text-wrap: pretty }
+.pipeline-strip {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: clamp(.35rem,1vw,.85rem);
+  max-width: 38rem;
+  margin: 0 auto 1.5rem;
+}
+.pipeline-strip button { aspect-ratio: 1.65; min-height: 44px; overflow: hidden; border-radius: .5rem; opacity: .62 }
+.pipeline-strip button:hover, .pipeline-strip button[aria-pressed=true] { opacity: 1 }
+.pipeline-strip button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent) }
+.pipeline-strip img { height: 100% }
+/* Keep the image at full available height, with the caption and filmstrip alongside it. */
+.pipeline-view .original-screen { display: block; width: fit-content; margin: 0 auto 1.2rem }
+@media (min-width: 960px) {
+  .pipeline-view .viewer-content {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) clamp(15rem,20vw,23rem);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "image heading" "image strip" "image zoom" "image original";
+    align-content: center;
+    align-items: center;
+    column-gap: clamp(1.4rem,3vw,4rem);
+    padding-block: 1.25rem;
+    width: min(94%,1900px);
+  }
+  .pipeline-view .gallery-heading { grid-area: heading; display: block; padding: 0 }
+  .pipeline-view .gallery-heading h2 { font-size: clamp(1.85rem,2.65vw,3rem); overflow-wrap: anywhere; margin-block: .7rem 1rem }
+  .pipeline-view .zoom-stage { grid-area: image; height: max(27rem,calc(100dvh - 7.25rem)) }
+  .pipeline-view .zoom-canvas { padding: 0 }
+  .pipeline-view .zoom-tools { grid-area: zoom; margin: 0; justify-content: start }
+  .pipeline-view .pipeline-strip { grid-area: strip; width: 100%; margin: 1rem 0; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem }
+  .pipeline-view .original-screen { grid-area: original; margin: .5rem 0 }
+}
+@media (max-width: 959px) {
+  .pipeline-view .zoom-stage { height: min(54dvh,74vw) }
+  .pipeline-view .zoom-canvas { padding: 0 }
+  .pipeline-view .gallery-heading { gap: .75rem }
+  .pipeline-view .pipeline-description { font-size: .92rem }
+  .pipeline-view .zoom-tools { margin-block: .85rem }
+  .pipeline-strip { margin-bottom: .9rem }
+}
 .award-switch {
   display: flex;
   justify-content: center;
@@ -435,7 +501,8 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 @media (max-width: 760px) {
   .gallery-view:has(.award-switch) .zoom-stage { height: min(56dvh,115vw) }
   #pocketful .role-results dt { font-size: clamp(1rem,4.4vw,1.5rem) }
-  #pocketful .role-results dd { font-size: clamp(.7rem,2.95vw,.82rem) }
+  #pocketful .role-results dd { font-size: clamp(.77rem,3.15vw,.88rem) }
+  #pocketful .role-results { grid-template-columns: repeat(auto-fit,minmax(5.4rem,1fr)) }
 }
 
 
@@ -464,6 +531,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .case-story p, #viewer .project-notes { font-size: .93rem }
   .timeline { --line-inset: 19px; padding-left: 3.25rem }
   .timeline::before, .timeline::after { width: 1px }
+  .timeline .role-identity::before { left: calc(-3.25rem - .4rem) }
   .company-mark { left: -3.25rem; box-shadow: 0 0 0 5px var(--bg) }
   .role-system { margin-left: -3.15rem; position: relative; z-index: 3; background: var(--bg); padding-block: .4rem }
   .role-system summary { font-size: 1.35rem }

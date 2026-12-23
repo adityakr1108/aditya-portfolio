@@ -82,6 +82,44 @@ html.lenis, html.lenis body { height: auto }
 .pill:hover, .pill:focus-visible, .project-link:is(:hover,:focus-visible) .open-project { border-color: var(--fg); color: var(--bg) }
 .pill:is(:hover,:focus-visible)::before, .project-link:is(:hover,:focus-visible) .open-project::before { transform: none; border-radius: 0 }
 .pill span { font: 1.15rem/.9 Arial }
+/* The short return menu stays outside the hero. */
+.quick-nav:not([hidden]) {
+  position: fixed;
+  z-index: 8;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid #ffffff29;
+  background: #181818f5;
+  box-shadow: 0 8px 26px #0006;
+  border-radius: 99px;
+  font-size: clamp(.79rem,1vw,.93rem);
+  font-weight: 550;
+}
+.moving .quick-nav:not([hidden]) { animation: nav-in .22s var(--ease) }
+@keyframes nav-in { from { opacity: 0; translate: 0 -8px } }
+.quick-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: .36em;
+  padding-inline: clamp(.64rem,1.25vw,1.35rem);
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.quick-nav a:first-child { font-size: 1.18rem; min-width: 44px; padding: 0 }
+.quick-nav a:is([aria-current],:hover) { color: var(--accent) }
+.quick-nav a:last-child { background: var(--accent); color: var(--bg) }
+.quick-nav a:last-child:hover { background: var(--fg) }
+@media (max-width: 480px) {
+  .quick-nav a { padding-inline: 2vw }
+  .quick-nav a[href="#about"] { display: none }
+}
+
 .menu-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; margin-right: -9px; transition: color .22s, background .22s }
 .menu-icon span { width: 4px; height: 4px; color: inherit; box-shadow: -6px -6px,6px -6px,-6px 6px,6px 6px; transition: transform .35s var(--ease) }
 .menu-icon:hover span { transform: rotate(90deg) scale(.82) }
@@ -323,10 +361,11 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   letter-spacing: -.02em;
 }
 .divider::before, .divider::after { content: "//"; color: #767676; font-weight: 450 }
-.expertise-track { --stage: clamp(510px, min(54vw, 100svh - 90px), 920px); padding-top: 48px }
+.expertise-track { --stage: clamp(510px, min(68vw, 100svh - 82px), 960px); padding-top: 48px }
 #expertise-title { position: absolute; bottom: 100%; inset-inline: 0; height: 48px }
 .spotlight {
   height: var(--stage);
+  padding-top: 34px;
   position: relative;
   display: grid;
   grid-template-columns: 100%;
@@ -334,14 +373,14 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   isolation: isolate;
 }
 @media (min-height: 600px) {
-  .moving .expertise-track { height: calc(var(--stage) + 48px + 86svh) }
+  .moving .expertise-track { height: calc(var(--stage) + 48px + 146svh) }
   .moving .spotlight { position: sticky; top: calc((100svh - var(--stage) + 48px) / 2) }
 }
 .disciplines { display: grid; justify-items: center; padding-block: clamp(.75rem,2.6svh,2rem) }
 .disciplines button {
   position: relative;
   color: #787878;
-  font-size: clamp(2.5rem,min(6.15vw,9svh),7rem);
+  font-size: min(4.5vw,calc(var(--stage) * .083),5.25rem);
   font-weight: 640;
   letter-spacing: -.065em;
   line-height: 1.07;
@@ -363,78 +402,89 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   transition: transform .34s var(--ease);
 }
 .disciplines button[aria-pressed=true]::before { transform: scale(1) }
-.floating { position: absolute; inset: 0; z-index: -1; pointer-events: none }
+.floating { position: absolute; inset: 0; pointer-events: none }
+.disciplines, .focus-copy { position: relative; pointer-events: none }
+.disciplines button, .focus-copy a, .focus-copy button { pointer-events: auto }
 .expertise-card {
   position: absolute;
   display: block;
-  width: min(17%, calc(var(--stage) * .23));
-  aspect-ratio: 1.54;
-  border-radius: clamp(.55rem,1.25vw,1.35rem);
-}
-.card-turn {
-  position: absolute;
-  inset: 0;
-  display: block;
-  border-radius: inherit;
+  container-type: inline-size;
+  width: min(26.7%, calc(var(--stage) * .48));
+  aspect-ratio: 1.74;
+  border-radius: clamp(.75rem,1.35vw,1.45rem);
   overflow: hidden;
   isolation: isolate;
-  background: #202020;
-  box-shadow: 0 12px 32px #0004;
+  background: #181818;
+  box-shadow: 0 16px 36px -8px #000a;
+  pointer-events: auto;
 }
-.expertise-card:nth-child(even) { --direction: -1 }
-.expertise-card:nth-child(odd) { --direction: 1 }
-.moving .card-turn { transition: rotate .61s var(--ease), translate .61s var(--ease) }
-.moving [data-topic=data] .card-turn { rotate: calc(var(--direction) * 7deg); translate: calc(var(--direction) * -5%) 0 }
-.moving [data-topic=web] .card-turn { rotate: calc(var(--direction) * -6deg); translate: calc(var(--direction) * 4%) 0 }
-.card-turn::after {
+.expertise-card:nth-child(1) { top: 4%; left: var(--card-inset, 0); transform: rotate(-7deg) }
+.expertise-card:nth-child(2) { top: 4%; right: var(--card-inset, 0); transform: rotate(7deg) }
+.expertise-card:nth-child(3) { bottom: 4%; right: var(--card-inset, 0); transform: rotate(-7deg) }
+.expertise-card:nth-child(4) { bottom: 4%; left: var(--card-inset, 0); transform: rotate(7deg) }
+.moving .expertise-card { inset: 0 auto auto 0; will-change: transform }
+.expertise-card img {
+  position: absolute;
+  inset: 0;
+  height: 87%;
+  object-position: center 42%;
+  opacity: 0;
+  transition: opacity .24s ease, transform .5s var(--ease);
+}
+.expertise-card img:first-child { opacity: 1; transition-duration: 0s,.5s }
+.expertise-card img[src$="plant-quiz.png"] { object-position: center 37% }
+.expertise-card img[src$="plant-gallery.png"] { object-position: center 57% }
+.expertise-card:is(:hover,:focus-visible) img { transform: scale(1.06) }
+.expertise-card::after {
   position: absolute;
   content: "";
   inset: 0;
   border-radius: inherit;
-  border: 1px solid #ffffff1a;
-  pointer-events: none;
+  border: 1px solid #ffffff26;
+  background: linear-gradient(transparent 49%, #141414b3 69%, #141414 87%);
+  transition: border-color .25s;
 }
-.expertise-card:nth-child(1) { top: 4%; left: 4%; transform: rotate(-7deg) }
-.expertise-card:nth-child(2) { top: 4%; right: 4%; transform: rotate(6deg) }
-.expertise-card:nth-child(3) { bottom: 4%; left: 4%; transform: rotate(-5deg) }
-.expertise-card:nth-child(4) { bottom: 4%; right: 4%; transform: rotate(7deg) }
-.expertise-card img {
+.expertise-card:is(:hover,:focus-visible)::after { border-color: var(--accent) }
+.expertise-card :is(span,small) {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  opacity: 0;
-  transform: scale(1.08);
-  filter: brightness(.86);
-  transition: opacity .1s linear .235s, transform .62s var(--ease), filter .26s;
-}
-.expertise-card:nth-child(2) img { transition-delay: .259s,0s,0s }
-.expertise-card:nth-child(4) img { transition-delay: .307s,0s,0s }
-html:not(.moving) .expertise-card img { transition: none }
-.spotlight[data-topic=backend] .expertise-card img:nth-child(1),
-.spotlight[data-topic=data] .expertise-card img:nth-child(2),
-.spotlight[data-topic=web] .expertise-card img:nth-child(3),
-.spotlight .wiki-card img { opacity: 1; transform: none }
-.wiki-card { pointer-events: auto }
-.wiki-card img { filter: brightness(.73) }
-.spotlight[data-topic=web] .wiki-card img, .wiki-card:is(:hover,:focus-visible) img { filter: none }
-.spotlight .wiki-card:is(:hover,:focus-visible) img { transform: scale(1.08) }
-.wiki-card .card-turn > span {
-  position: absolute;
-  bottom: 7%;
+  z-index: 1;
   left: 5%;
-  padding: .22em .62em;
-  border-radius: 1em;
-  background: #101010ec;
-  color: var(--fg);
-  font-size: clamp(.62rem,.95vw,.9rem);
-  font-weight: 580;
+  right: 5%;
+  line-height: 1.1;
+  text-shadow: 0 1px 4px #0009;
 }
+.expertise-card span {
+  bottom: 16%;
+  color: var(--fg);
+  font-size: clamp(.6rem,5.8cqw,1.35rem);
+  font-weight: 620;
+  letter-spacing: -.035em;
+}
+.expertise-card small {
+  bottom: 5%;
+  color: #cdcdcd;
+  font-size: clamp(.5rem,4.35cqw,.9rem);
+  letter-spacing: -.01em;
+}
+.expertise-card span::after { content: "↗"; color: var(--accent); float: right }
+.expertise-card[data-pipeline] { cursor: zoom-in }
+.expertise-card[data-pipeline] img:first-child {
+  height: 68%;
+  object-position: center 55%;
+  transform-origin: center bottom;
+}
+.expertise-card[data-pipeline="0"] img:first-child { object-position: center bottom }
+.expertise-card[data-pipeline="2"] img:first-child { object-position: center 9% }
+.expertise-card[data-pipeline="3"] img:first-child { object-position: left top }
+.expertise-card[data-pipeline]::after { background: none }
+.expertise-card[data-pipeline] span::after { content: " +" }
 .focus-copy { text-align: center; color: var(--muted); min-height: 4.5rem; font-size: clamp(.88rem,1.1vw,1.13rem) }
-.focus-copy a { display: inline-block; margin-top: .35rem; color: var(--fg) }
-.focus-copy a + a { margin-left: .8rem }
+.focus-copy :is(a,button) { display: inline-block; margin-top: .35rem; color: var(--fg) }
+.focus-copy button:hover { color: var(--accent) }
+.focus-copy button + a { margin-left: .8rem }
 .moving .focus-copy p:not([hidden]) { animation: topic-in .36s var(--ease) }
 @keyframes topic-in { from { opacity: .15; transform: translateY(.5rem) } }
-#work { padding-top: 1.5rem }
+#experience { padding-top: 5rem }
 .project-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); row-gap: clamp(3.5rem,8vw,9rem); align-items: start; margin-top: clamp(3rem,7.2vw,8rem) }
 .market { grid-column: 1 / 8 }
 .botanists { grid-column: 9 / -1; margin-top: 9vw }
@@ -499,7 +549,6 @@ html:not(.moving) .expertise-card img { transition: none }
   color: var(--bg);
   box-shadow: 0 6px 18px #0003;
 }
-#cursor.hint { font-size: .72rem; background: var(--accent) }
 .proof {
   width: min(26vw,40vh,385px);
   aspect-ratio: 1.4;
@@ -516,26 +565,29 @@ html:not(.moving) .expertise-card img { transition: none }
 .round-action:hover .cross { transform: rotate(90deg) }
 .cycle { color: var(--muted) }
 .round-action:hover .cycle { color: inherit }
-/* About, numbers and technology reel */
-.story { position: relative; display: flex; justify-content: space-between; align-items: flex-start; min-height: min(52vw,910px); isolation: isolate; padding-block: clamp(60px,8vw,145px) }
-.glass { position: absolute; width: 58%; top: -3%; left: 21%; height: 106%; z-index: -1; object-fit: contain; mix-blend-mode: screen; mask-image: radial-gradient(ellipse, #000 34%, transparent 71%) }
-.story-heading { font-size: min(6.4vw,116px); line-height: .91; text-transform: uppercase; letter-spacing: -.055em; font-weight: 645 }
+/* About and engineering impact */
+.story { position: relative; display: flex; justify-content: space-between; align-items: flex-start; min-height: min(44vw,790px); isolation: isolate; padding-block: clamp(60px,8vw,145px) }
+.glass { position: absolute; width: 39%; top: 5%; left: 32%; height: 90%; z-index: -1; object-fit: contain; mix-blend-mode: screen; mask-image: radial-gradient(ellipse, #000 34%, transparent 71%) }
+.story-heading { font-size: min(5.35vw,96px); line-height: .91; text-transform: uppercase; letter-spacing: -.055em; font-weight: 645 }
 .story-heading span { display: inline-block }
-.bio { align-self: flex-end; width: 32%; font-size: clamp(1rem,1.45vw,1.45rem); letter-spacing: -.02em; text-shadow: 0 1px 12px #101010 }
+.bio { align-self: flex-end; width: 30%; font-size: clamp(1rem,1.45vw,1.45rem); letter-spacing: -.02em; text-shadow: 0 1px 12px #101010 }
 .bio p+p { color: var(--muted); margin-block: 1rem 1.6rem; font-size: .85em }
-.stats, .toolkit dl { display: grid; grid-template-columns: repeat(3,1fr); gap: clamp(1rem,2.6vw,3rem) }
-.stats div { border-top: 1px solid var(--line); padding-top: 1rem }
-.stats dt { max-width: 25ch; text-transform: uppercase; font-size: clamp(.76rem,1vw,1.05rem); min-height: 3em; color: var(--muted) }
-.stats dd { font-size: clamp(4rem,9.3vw,10.5rem); letter-spacing: -.07em; margin-top: clamp(1rem,2vw,2rem); font-weight: 630; line-height: 1; font-variant-numeric: tabular-nums }
-.toolkit { margin-block: clamp(4rem,8vw,8rem); border-top: 1px solid var(--line); padding-top: 1.5rem }
+.stats, .toolkit dl { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(1rem,2.6vw,3rem) }
+.stats { margin-top: clamp(2.75rem,5vw,5rem) }
+.stats div { display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 1.3rem }
+.stats dt { font-weight: 550; line-height: 1.24; letter-spacing: -.025em; font-size: clamp(.95rem,1.25vw,1.35rem) }
+.stats dd:first-of-type { order: -1; color: var(--accent); font-size: clamp(3rem,5.4vw,6rem); letter-spacing: -.06em; margin-bottom: .7rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums }
+.stats dd:last-child { color: var(--muted); margin-top: .28rem; font-size: clamp(.84rem,1vw,1rem) }
+.toolkit { margin-top: clamp(2rem,4vw,4rem); border-top: 1px solid var(--line); padding-top: 1.5rem }
 .toolkit h3 { font-size: clamp(1.7rem,3.6vw,4rem); letter-spacing: -.04em; font-weight: 570 }
 .toolkit dl { grid-template-columns: repeat(4,1fr); margin-top: 1.9rem }
 .toolkit dt { font-size: 1.08rem; font-weight: 530 }
 .toolkit dd { margin-top: .45rem }
-.belt { overflow: hidden; display: flex; mask-image: linear-gradient(90deg,transparent,black 15%,black 85%,transparent) }
-.belt div { display: flex; flex-shrink: 0; animation: travel 36s linear infinite }
-.belt span { width: clamp(145px,17vw,300px); aspect-ratio: 1.4; display: grid; place-items: center; border-radius: 50%; border: 1px solid #333; font-size: clamp(1.3rem,2.25vw,2.5rem); font-weight: 600; letter-spacing: -.045em; color: #ccc }
-@keyframes travel { to { transform: translateX(-100%) } }
+.skill-index { border-block: 1px solid var(--line) }
+.skill-index summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 64px; font-weight: 550 }
+.skill-index summary::after { content: '+'; color: var(--accent); font-size: 1.6rem }
+.skill-index[open] summary::after { content: '−' }
+.skill-index dl { margin-block: 0 1.6rem }
 
 /* The upper and lower faces meet on a shared hinge. */
 .certificates { padding: clamp(2.5rem,5vw,6rem) 0 1.5rem }
@@ -613,13 +665,29 @@ html:not(.moving) .expertise-card img { transition: none }
 .face { position: relative; grid-template-columns: 1fr 2.5fr 1fr; padding: clamp(1rem,2vw,2.2rem) 3%; background: #1b1b1b; color: #aeaeae; transform-origin: top; border-radius: 5px; gap: 1rem }
 .face strong { font-size: clamp(1.25rem,2.6vw,3rem); font-weight: 590; text-align: center; text-transform: uppercase; line-height: 1.08; letter-spacing: -.045em }
 .face span:last-child { text-align: right }
+/* Frame the issuer marks directly from the existing certificate scans. */
+.issuer { display: inline-flex; align-items: center; gap: .8em }
+.issuer::before {
+  content: "";
+  flex: none;
+  width: clamp(2rem,3vw,3.4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mark) var(--position) / var(--size) auto no-repeat;
+}
+.issuer.igem { --mark: url("assets/certificate-igem-member.webp"); --position: 33.5% 4.6%; --size: 660% }
+.issuer.microsoft { --mark: url("assets/certificate-azure.webp"); --position: 44.55% 15.2%; --size: 2300% }
+.issuer.nptel { --mark: url("assets/certificate-cloud.webp"); --position: 3.6% 3.4%; --size: 840% }
+.issuer.codio { --mark: url("assets/certificate-cpp.webp"); --position: 29% 2.2%; --size: 600% }
+.credential-link b { display: block; margin-top: .32rem; font-weight: 550; color: var(--fg) }
+.certificate:is(:hover,:focus-visible) .credential-link b { color: var(--accent) }
 .fold { position: absolute; overflow: hidden; bottom: 100%; width: 100%; height: 72%; transform-origin: bottom; transform: rotateX(90deg); opacity: 0; pointer-events: none; transition: transform .28s var(--ease), opacity .18s }
 .fold img { height: 100%; position: absolute; object-position: 50% 45% }
 .certificate:nth-child(2) .fold img { object-position: 50% 26% }
 .certificate:nth-child(3) .fold img { object-position: 50% 7% }
 .certificate:hover, .certificate:focus-visible { z-index: 2 }
-.certificate:not(.featured-award):is(:hover,:focus-visible) .face { background: #282828; color: #fff; transform: rotateX(-14deg) }
-.certificate:is(:hover,:focus-visible) .fold { opacity: 1; transform: translateZ(14px) rotateX(61deg) }
+.certificate:not(.featured-award):is(:hover,:focus-visible) .face { background: #282828; color: #fff }
+.certificate:not(.featured-award):is(:hover,:focus-visible) .issuer { color: var(--accent) }
 .timeline { margin-top: clamp(2.8rem,6vw,6rem) }
 .role { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.36fr); border-top: 1px solid var(--line); padding-block: clamp(2rem,4.3vw,5rem); gap: clamp(1.35rem,8vw,9.25rem) }
 .role-identity { align-self: start }
@@ -646,7 +714,7 @@ html:not(.moving) .expertise-card img { transition: none }
 .awards { display: grid; position: relative; gap: clamp(2rem,7vh,6rem); padding-bottom: 13vh; margin-top: -10vh }
 .awards > * { background: #1c1c1c; padding: clamp(1.3rem,2.75vw,3rem); border-radius: 1.1rem; width: 34%; max-width: 32rem; color: #bbb; letter-spacing: -.012em }
 .awards > :nth-child(odd) { justify-self: end; margin-right: 3% }
-.awards > :nth-child(2) { margin-left: 6% }
+.awards > :nth-child(2) { margin-left: 1% }
 .awards > :nth-child(3) { margin-right: 1% }
 .awards span { display: block; color: var(--fg) }
 .awards strong { display: block; color: var(--fg); font-size: clamp(1.6rem,3vw,3.2rem); letter-spacing: -.055em; line-height: 1; margin: 2.3rem 0 .8rem; font-weight: 600 }
@@ -716,33 +784,39 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .tile strong { font-size: 6vw }
   .seal { width: 108px }
   .status-line { font-size: .65rem; padding-top: .75rem }
-  .expertise-track { --stage: clamp(490px,min(max(80vw,68svh),100svh - 90px),640px) }
-  .disciplines button { font-size: min(8.4vw,calc(var(--stage) * .093)); min-height: 46px }
+  .expertise-track { --stage: clamp(516px,100svh - 84px,800px) }
+  .spotlight { padding-top: 0 }
+  .disciplines button { font-size: min(7.8vw,calc(var(--stage) * .08)); min-height: 44px }
   .disciplines { padding-block: .8rem }
-  .expertise-card { width: min(29%,calc(var(--stage) * .247)) }
-  .expertise-card:nth-child(-n+2) { top: clamp(4%, 12% - 6vw, 6.5%) }
-  .expertise-card:nth-child(n+3) { bottom: clamp(4%, 12% - 6vw, 6.5%) }
-  .focus-copy { font-size: clamp(.73rem,3.38vw,.91rem) }
-  .focus-copy a + a { margin-left: .5rem }
+  .expertise-card { --card-inset: 2.5%; width: min(44.8%,calc(var(--stage) * .35)) }
+  .expertise-card span, .expertise-card small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .expertise-card span { bottom: 19%; font-size: clamp(.74rem,8.4cqw,.98rem) }
+  .expertise-card small { font-size: clamp(.65rem,6.55cqw,.84rem); bottom: 4% }
+  .expertise-card[data-pipeline] img:first-child { height: 62% }
+  .expertise-card::after { background: linear-gradient(transparent 37%, #141414cd 68%, #141414 87%) }
+  .focus-copy { width: 84%; justify-self: center; font-size: clamp(.8rem,3.45vw,.94rem) }
+  .focus-copy button + a { margin-left: .5rem }
   .project-grid { display: grid; grid-template-columns: 1fr }
   .project-grid .project { grid-column: 1; margin-top: 0 }
   .project h3 { font-size: clamp(1.48rem,6vw,2.5rem) }
   .project-image, .botanists .project-image, .farm .project-image { aspect-ratio: 1.42 }
   .mockup,.farm .mockup,.botanists .mockup { width: 84%; border-radius: .55rem }
   .mockup img { border-radius: .35rem }
-  .story { flex-direction: column; gap: 53vw; padding-bottom: 3rem }
-  .glass { top: 7vw; left: 7%; width: 86%; height: 87vw }
+  .story { flex-direction: column; gap: 63vw; padding-bottom: 3rem }
+  .glass { top: 24vw; left: 7%; width: 86%; height: 68vw }
   .story-heading { font-size: 11vw }
   .bio { width: 100% }
-  .stats { gap: .65rem }
-  .stats dd { font-size: 10vw }
-  .stats dt { font-size: .66rem; min-height: 5em; text-transform: none }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem .85rem }
+  .stats dt { font-size: .92rem }
+  .stats dd:last-child { font-size: .8rem }
+  .stats dd:first-of-type { font-size: clamp(2.6rem,11vw,4rem) }
   .toolkit dl { gap: 1.2rem }
   .toolkit dt { font-size: .95rem }
   .toolkit dd { font-size: .89rem }
   .face { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 1.2rem .9rem; gap: .4rem }
   .face strong { width: 100%; order: 3; text-align: left; line-height: 1.2; font-size: clamp(1rem,4.9vw,1.75rem) }
-  .face > span { font-size: .65rem }
+  .face > span { font-size: .73rem }
+  .issuer { gap: .5rem }
   .certificates { padding-inline: 0 }
   .role { grid-template-columns: 1fr; gap: 1.5rem }
   .role-results { gap: 1rem }
@@ -769,6 +843,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .status-line a span { margin-left: 2px }
 }
 @media (max-width: 375px) {
+  .certificate:not(.featured-award) .issuer { flex: 1; min-width: 0 }
   .location time { display: none }
   .intro { gap: .45rem }
   .status-line > a:first-child { display: none }

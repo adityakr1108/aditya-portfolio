@@ -14,6 +14,20 @@ let menuAnimation;
 let closing = false;
 let moving = false;
 
+// Plain file and static-only previews don't run Cloudflare Pages Functions.
+function useBundledResume() {
+  for (const link of document.querySelectorAll('a[href="/resume"], a[href="/resume/download"]')) {
+    link.href = 'assets/aditya-kumar-cv.pdf';
+  }
+}
+if (location.protocol === 'file:') {
+  useBundledResume();
+} else if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  fetch('/resume', { method: 'HEAD' }).then(response => {
+    if (!response.headers.get('Content-Type')?.startsWith('application/pdf')) useBundledResume();
+  }).catch(useBundledResume);
+}
+
 function setTime() {
   document.querySelector('#clock').textContent = clock.format(Date.now());
 }
@@ -71,6 +85,7 @@ function markCurrentSection() {
 }
 
 openMenu.addEventListener('click', () => {
+  resetPointer();
   markCurrentSection();
   smoothScroll?.stop();
   openMenu.setAttribute('aria-expanded', 'true');
@@ -128,79 +143,147 @@ window.addEventListener('popstate', () => {
   smoothScroll?.scrollTo(target, { immediate: true });
 });
 
-// Scrolling changes the active topic at two boundaries. Visitors can also
-// pick one directly without the next animation frame undoing their choice.
 const spotlight = document.querySelector('.spotlight');
 const topics = [...spotlight.querySelectorAll('.disciplines button')];
-const cardFaces = [...spotlight.querySelectorAll('.card-turn')];
-function turnCards(direction) {
-  cardFaces.forEach((face, i) => {
-    const sign = direction * (i % 2 ? -1 : 1);
-    const edge = angle => 'perspective(600px) rotateZ(' + sign * 9 + 'deg) rotateY(' + sign * angle + 'deg) scale(.91)';
-    const start = getComputedStyle(face).transform;
-    face.getAnimations().forEach(animation => animation.cancel());
-    // Swap faces edge-on. ScrollTrigger keeps moving the outer card independently.
-    face.animate([
-      { transform: start, easing: 'cubic-bezier(.45,0,.85,.5)' },
-      { transform: edge(90), offset: .5 },
-      { transform: edge(-90), offset: .5, easing: 'cubic-bezier(.1,.65,.23,1)' },
-      { transform: 'none' }
-    ], { duration: 570, delay: i * 24 });
-  });
-}
+const cards = [...spotlight.querySelectorAll('.expertise-card')];
+// Each set is ordered clockwise from the top left.
+const webScreens = [
+  { title: 'Plant Gallery', detail: 'Built search and filters', src: 'assets/expertise/plant-gallery.png', href: 'https://littlegarden.adityakr1108.tech/gallery' },
+  { title: 'Classic Catalog', detail: 'Built product filters', src: 'assets/expertise/classic-catalog.jpg', href: 'https://marketwalk.adityakr1108.tech/shop?category=Grocery' },
+  { title: 'Plant Quiz', detail: 'Added instant feedback', src: 'assets/expertise/plant-quiz.png', href: 'https://littlegarden.adityakr1108.tech/quiz?garden=antioxidant-garden' },
+  { title: 'iGEM 2024', detail: 'Led web development', src: 'assets/igem-wiki.webp', href: 'https://2024.igem.wiki/iiser-kolkata/' }
+];
+
+// Each moving card has a different face for each specialty. Keep images
+// loaded so reversing a scroll can reveal the previous face immediately.
+const faces = cards.map((card, i) => {
+  const backend = {
+    href: card.href, title: card.querySelector('span').textContent,
+    detail: card.querySelector('small').textContent, image: card.querySelector('img')
+  };
+  const next = (i + 1) % cards.length;
+  const screen = pipelineScreens[next];
+  const pipeline = new Image();
+  pipeline.src = screen.src;
+  pipeline.alt = '';
+  const data = { ...screen, image: pipeline, href: screen.src, screen: next };
+  const web = webScreens[(i + 2) % cards.length];
+  const image = new Image();
+  image.src = web.src;
+  image.alt = '';
+  card.append(pipeline, image);
+  return [backend, data, { ...web, image }];
+});
+
 function selectTopic(index) {
   const id = topics[index].getAttribute('aria-controls');
   if (spotlight.dataset.topic === id) return;
-  const previous = topics.findIndex(button => button.getAttribute('aria-pressed') === 'true');
-  if (moving) turnCards(index > previous ? 1 : -1);
   spotlight.dataset.topic = id;
   topics.forEach((button, i) => {
     button.setAttribute('aria-pressed', String(i === index));
     document.getElementById(button.getAttribute('aria-controls')).hidden = i !== index;
   });
-}
-topics.forEach((button, index) => {
-  button.addEventListener('pointermove', event => {
-    if (event.pointerType === 'mouse' && !spotlight.querySelector('.focus-copy:focus-within')) selectTopic(index);
+  cards.forEach((card, i) => {
+    const face = faces[i][index];
+    card.prepend(face.image);
+    card.href = face.href;
+    if (face.screen !== undefined) {
+      card.dataset.pipeline = face.screen;
+      card.setAttribute('aria-haspopup', 'dialog');
+    } else {
+      delete card.dataset.pipeline;
+      card.removeAttribute('aria-haspopup');
+    }
+    card.querySelector('span').textContent = face.title;
+    card.querySelector('small').textContent = face.detail;
   });
-  button.addEventListener('focus', () => selectTopic(index));
-  button.addEventListener('click', () => selectTopic(index));
+}
+
+// Clockwise from the top left. A fractional step travels along a single
+// edge, so reversing the scroll retraces the same path through the corners.
+function cardPose(position, width, height, w, h, compact) {
+  const edge = Math.floor(position) % 4;
+  const t = position % 1;
+  const horizontal = edge % 2 === 0;
+  const side = edge < 2 ? 1 : -1;
+  const travel = 2 * t * t * (3 - 2 * t) - 1;
+  const turn = Math.min(1, Math.sin(Math.PI * t) * 2.1);
+  const ease = turn * turn * (3 - 2 * turn);
+  const dx = width * (compact ? .475 : .5) - w / 2;
+  const dy = height * .46 - h / 2;
+  // Leave the middle clear while the wide edges pass the headings.
+  const scale = 1 - ease * (horizontal ? Math.max(.08, 1 - height * .20 / h) : .17);
+  const tilt = horizontal ? 0 : ease * (compact ? 76 : 30);
+  const outerX = Math.max(dx, width * (compact ? .517 : .495) - w * .415 * Math.cos(tilt * Math.PI / 180));
+  const outerY = Math.max(dy, height * .365);
+  const x = horizontal ? travel * dx : dx + (outerX - dx) * ease;
+  const y = horizontal ? -dy - (outerY - dy) * ease : travel * dy;
+  return {
+    x: (width - w) / 2 + side * x,
+    y: (height - h) / 2 + side * y,
+    rotation: (horizontal ? 7 : -7) * travel * (1 - ease),
+    tilt: side * tilt, scale
+  };
+}
+
+let moveCards;
+topics.forEach((button, index) => {
+  const choose = () => moving && moveCards ? moveCards(index) : selectTopic(index);
+  button.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse' && !spotlight.querySelector('.focus-copy:focus-within')) choose();
+  });
+  button.addEventListener('focus', choose);
+  button.addEventListener('click', choose);
 });
 
 function animateExpertise() {
-  const cards = spotlight.querySelectorAll('.expertise-card');
   const track = spotlight.parentElement;
-  let zone = -1;
-  const sequence = gsap.timeline({
-    defaults: { ease: 'sine.inOut', duration: 1 },
-    scrollTrigger: {
-      trigger: track,
-      start: () => 'top center-=' + (spotlight.offsetHeight * .2 + 24),
-      end: () => 'bottom center+=' + (spotlight.offsetHeight * .2 + 24),
-      scrub: .32,
-      onUpdate({ progress }) {
-        const next = progress < .32 ? 0 : progress < .68 ? 1 : 2;
-        if (zone === next || spotlight.querySelector('.focus-copy:focus-within')) return;
-        zone = next;
-        selectTopic(next);
-      }
+  const playhead = { step: 0 };
+  let dimensions;
+  function render() {
+    const step = playhead.step;
+    if (!spotlight.querySelector('.focus-copy:focus-within')) selectTopic(Math.round(step));
+    cards.forEach((card, i) => {
+      const { x, y, rotation, tilt, scale } = cardPose(i + step, ...dimensions);
+      card.style.transform = `translate3d(${x}px,${y}px,0) rotate(${rotation}deg) rotateY(${tilt}deg) scale(${scale})`;
+    });
+  }
+  function measure() {
+    dimensions = [spotlight.clientWidth, spotlight.clientHeight,
+      cards[0].offsetWidth, cards[0].offsetHeight, narrow.matches];
+    render();
+  }
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(spotlight);
+  observer.observe(cards[0]);
+
+  const scrub = gsap.quickTo(playhead, 'step', { duration: .38, ease: 'power2.out', onUpdate: render });
+  let manual;
+  moveCards = index => {
+    scrub.tween.pause();
+    manual?.kill();
+    manual = gsap.to(playhead, { step: index, duration: .82, ease: 'power2.inOut', onUpdate: render });
+  };
+  const pinOffset = () => track.offsetHeight > spotlight.offsetHeight + 48 ? spotlight.offsetHeight / 2 + 24 : 0;
+  ScrollTrigger.create({
+    trigger: track,
+    start: () => 'top center-=' + pinOffset(),
+    end: () => 'bottom center+=' + pinOffset(),
+    onUpdate({ progress }) {
+      if (spotlight.querySelector('.focus-copy:focus-within')) return;
+      manual?.kill();
+      // Short holds make each corner arrangement easy to see.
+      const step = Math.min(1, Math.floor(progress * 2));
+      const fraction = gsap.utils.clamp(0, 1, (progress * 2 - step - .1) / .8);
+      scrub(step + fraction, playhead.step);
     }
   });
-  // Percentages keep the same paths on phones and large monitors.
-  const poses = [
-    [[72, 6, -15], [-12, 14, 11], [10, -6, -10], [-62, -12, 15]],
-    [[20, 0, -6], [-60, 3, 5], [48, -3, 6], [-18, -2, -6]],
-    [[5, 12, 8], [-10, -4, -9], [2, -12, -9], [-54, 4, 8]],
-    [[61, 0, -8], [-37, 9, 7], [67, -4, 8], [-10, -5, -5]],
-    [[8, 10, 10], [-68, 0, -12], [20, 5, -10], [-56, -9, 11]]
-  ];
-  poses.forEach((pose, step) => {
-    pose.forEach(([xPercent,yPercent,rotation], i) => {
-      const values = { xPercent, yPercent, rotation };
-      if (!step) sequence.set(cards[i], values, 0);
-      else sequence.to(cards[i], values, step - 1);
-    });
-  });
+  return () => {
+    observer.disconnect();
+    manual?.kill();
+    cards.forEach(card => card.style.removeProperty('transform'));
+  };
 }
 
 // Keep touch, keyboard and reduced-motion navigation independent of the pointer.
@@ -246,30 +329,26 @@ function follow(element, follower, prepare, destination) {
       gsap.to(follower, { ...destination(event), duration: .12, overwrite: 'auto', ease: 'power2.out' });
     }
   }
-  function leave() {
+  function leave(immediate = false) {
     if (leaveFollower !== leave) return;
     leaveFollower = null;
     element.classList.remove('tracking');
-    gsap.to(follower, { autoAlpha: 0, scale: .72, duration: .14, overwrite: true });
+    gsap.killTweensOf(follower);
+    if (immediate === true) gsap.set(follower, { autoAlpha: 0 });
+    else gsap.to(follower, { autoAlpha: 0, scale: .72, duration: .12 });
   }
-  element.addEventListener('pointerenter', move);
+  // Scrolling can move a target under a stationary mouse. Only real motion starts a label.
   element.addEventListener('pointermove', move);
   element.addEventListener('pointerleave', leave);
   element.addEventListener('pointercancel', leave);
 }
-for (const link of document.querySelectorAll('.project-image, .collage, .primary [download], .bio [download], .email')) {
-  const hint = link.matches('[download], .email');
-  const label = link.matches('[download]') ? 'PDF · 2 pages ↓'
-    : link.matches('.email') ? 'Write to me ↗'
-    : link.matches('.collage') ? 'Explore work ↓' : 'Case study ↗';
+for (const link of document.querySelectorAll('.project-image, .collage')) {
   follow(link, cursor, () => {
-    cursor.textContent = label;
-    cursor.classList.toggle('hint', hint);
-  }, event => {
-    const x = gsap.utils.clamp(82, innerWidth - 82, event.clientX);
-    const offset = hint ? (event.clientY + 60 > innerHeight ? -32 : 32) : 0;
-    return { x, y: gsap.utils.clamp(22, innerHeight - 22, event.clientY + offset) };
-  });
+    cursor.textContent = link.matches('.collage') ? 'Explore work ↓' : 'Case study ↗';
+  }, event => ({
+    x: gsap.utils.clamp(82, innerWidth - 82, event.clientX),
+    y: gsap.utils.clamp(22, innerHeight - 22, event.clientY)
+  }));
 }
 
 const certificates = document.querySelectorAll('.certificate');
@@ -286,14 +365,17 @@ for (const certificate of certificates) {
     const half = proof.offsetHeight / 2;
     const margin = proof.offsetWidth / 2 + 20;
     let y;
+    let x = gsap.utils.clamp(margin, innerWidth - margin, event.clientX);
     if (top > 2 * half + 64) y = top - half - 44;
     else if (innerHeight - bottom > 2 * half + 44) y = bottom + half + 24;
     else {
       const row = certificate.getBoundingClientRect();
       y = row.top > innerHeight - row.bottom ? row.top - half - 44 : row.bottom + half + 24;
+      // Keep the center column of credential titles clear on short screens.
+      x = event.clientX < innerWidth / 2 ? innerWidth - margin : margin;
     }
     return {
-      x: gsap.utils.clamp(margin, innerWidth - margin, event.clientX),
+      x,
       y: gsap.utils.clamp(half + 20, innerHeight - half - 20, y),
       rotation: (event.clientX / innerWidth - .5) * 8
     };
@@ -301,15 +383,48 @@ for (const certificate of certificates) {
 }
 
 function resetPointer() {
-  leaveFollower?.();
+  leaveFollower?.(true);
   dimPortrait();
 }
 window.addEventListener('blur', resetPointer);
-window.addEventListener('scroll', () => {
-  if (leaveFollower && document.querySelector('.certificate.tracking')) leaveFollower();
-}, { passive: true });
+window.addEventListener('scroll', resetPointer, { passive: true });
+window.addEventListener('wheel', resetPointer, { passive: true });
+document.addEventListener('visibilitychange', resetPointer);
 narrow.addEventListener('change', resetPointer);
 finePointer.addEventListener('change', resetPointer);
+
+// Wait for deliberate upward travel so a trackpad bounce cannot flash the bar.
+const quickNav = document.querySelector('.quick-nav');
+const quickLinks = [...quickNav.querySelectorAll('a')].slice(1);
+const quickSections = quickLinks.map(link => document.querySelector(link.hash));
+let lastY = scrollY;
+let navTimer;
+function retireNav() {
+  clearTimeout(navTimer);
+  navTimer = setTimeout(() => {
+    if (!quickNav.matches(':hover, :focus-within')) quickNav.hidden = true;
+  }, 2600);
+}
+quickNav.addEventListener('pointerleave', retireNav);
+quickNav.addEventListener('focusout', retireNav);
+function updateNavigation() {
+  const delta = scrollY - lastY;
+  if (Math.abs(delta) < 18 && scrollY > 0) return;
+  lastY = scrollY;
+  if (quickNav.matches(':focus-within')) return;
+  quickNav.hidden = delta > 0 || quickSections[0].getBoundingClientRect().top > 0;
+  if (quickNav.hidden) return;
+  retireNav();
+  const active = quickSections.findIndex(section => {
+    const rect = section.getBoundingClientRect();
+    return rect.top < innerHeight * .4 && rect.bottom > innerHeight * .4;
+  });
+  quickLinks.forEach((link,i) => {
+    if (active === i) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', updateNavigation, { passive: true });
 
 const copyEmail = document.getElementById('copy-email');
 const emailLink = document.querySelector('.email');
@@ -347,6 +462,7 @@ document.querySelectorAll('details').forEach(detail => {
   });
 });
 
+let impactShown = false;
 function animatePage() {
   const revealAt = (trigger, start = 'top 91%') => ({ trigger, start, once: true });
   if (scrollY < 10 && !location.hash) {
@@ -370,7 +486,7 @@ function animatePage() {
       ease: 'power2.out', stagger: .115, clearProps: 'transform,opacity'
     });
   }
-  animateExpertise();
+  const cleanUpExpertise = animateExpertise();
   for (const line of document.querySelectorAll('.write')) {
     gsap.fromTo(line, { clipPath: 'inset(0 100% 0 0)' }, {
       scrollTrigger: revealAt(line), clipPath: 'inset(0 -4% 0 0)',
@@ -382,12 +498,13 @@ function animatePage() {
     scrollTrigger: { trigger: '.story', start: 'top bottom', end: 'bottom top', scrub: .45 },
     yPercent: -8, ease: 'none'
   });
-  for (const count of document.querySelectorAll('[data-count]')) {
+  if (!impactShown) for (const count of document.querySelectorAll('[data-count]')) {
     const total = Number(count.dataset.count);
     const value = { number: 0 };
     gsap.to(value, {
       number: total, ease: 'power3.out', duration: .96,
       scrollTrigger: revealAt('.stats', 'top 82%'),
+      onComplete: () => { impactShown = true; },
       onUpdate: () => { count.textContent = Math.round(value.number); }
     });
   }
@@ -412,10 +529,9 @@ function animatePage() {
     yPercent: 0, opacity: 1, ease: 'power2.out',
     scrollTrigger: { trigger: 'footer', start: 'top bottom', end: 'bottom bottom', scrub: .45 }
   });
+  return cleanUpExpertise;
 }
 
-const belt = document.querySelector('.belt');
-belt.append(belt.firstElementChild.cloneNode(true));
 function setMotion(enabled) {
   resetPointer();
   const available = window.gsap && window.ScrollTrigger;
@@ -426,7 +542,6 @@ function setMotion(enabled) {
   motionButton.setAttribute('aria-pressed', String(!moving));
   motionButton.textContent = moving ? 'Pause motion' : 'Enable motion';
   effects?.revert();
-  cardFaces.forEach(face => face.getAnimations().forEach(animation => animation.cancel()));
   smoothScroll?.destroy();
   smoothScroll = null;
   if (!moving) {

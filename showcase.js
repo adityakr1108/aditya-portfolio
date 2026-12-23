@@ -5,21 +5,24 @@
     {
       field: '3D commerce',
       title: 'Two storefronts, one checkout.',
-      challenge: 'A shopper can start in a walkable mall and finish in a conventional store. Both views need the same cart, even if a product price changes while the shopper browses.',
+      problem: 'Shoppers need to move between the 3D mall and the product grid without starting a new cart.',
+      challenge: 'A cached price can be out of date by the time a shopper checks out. Both storefronts need the same stock and pricing rules.',
       decision: 'I separated catalog browsing from checkout. Both views can use a cached snapshot, while the Go API checks current prices and inventory before accepting an order.',
       result: 'A customer can switch views without losing the basket. Staff manage one inventory, one set of delivery zones and one order history.'
     },
     {
       field: 'Interactive education',
       title: 'A garden anyone can explore.',
-      challenge: 'A first-time visitor should be able to walk into a garden immediately. A returning learner needs a reliable record of quizzes across all four trails.',
+      problem: 'Visitors want to explore instantly, while returning learners want to pick up where they left off.',
+      challenge: 'A slow catalog request should never block a guest from exploring, and cached data must stay separate from personal quiz history.',
       decision: 'I separated public plant data from account activity. FastAPI can serve the catalog through Redis or PostgreSQL, while signed-in quiz attempts are saved to the learner’s account.',
       result: 'Guests can visit 40 narrated plant stops without signing in. Learners who sign in can track results by garden and receive them by email.'
     },
     {
       field: 'Simulation & planning',
       title: 'A growing plan before the first purchase.',
-      challenge: 'Growers need to compare crops and estimate costs before committing to an indoor aeroponics setup. Changing one environmental setting can alter the picture.',
+      problem: 'Growers need to compare crops, operating costs and growing conditions before buying equipment.',
+      challenge: 'Changing one input, such as humidity or nutrient levels, can affect the projected harvest and the financial forecast. The two views need to stay consistent.',
       decision: 'I paired a growth model with side-by-side charts and a financial planner. Growers can adjust inputs, compare scenarios and export a daily schedule to their calendar.',
       result: 'One interface brings together ten crop types, growth estimates, break-even timing and five-year profit projections. An offline backup keeps plans available without a connection.'
     }
@@ -52,18 +55,29 @@
   }
   function renderView(index) {
     const isProject = viewerKind === 'project';
-    const items = isProject ? projects : certificates;
+    const isPipeline = viewerKind === 'pipeline';
+    const items = isProject ? projects : isPipeline ? pipelineScreens : certificates;
     viewerIndex = (index + items.length) % items.length;
-    count.textContent = (isProject ? 'Case study' : 'Certificate') + '   /   ' + number(viewerIndex + 1) + ' of ' + number(items.length);
+    const label = isProject ? 'Case study' : isPipeline ? 'Pipeline' : 'Certificate';
+    count.textContent = label + '   /   ' + number(viewerIndex + 1) + ' of ' + number(items.length);
     viewer.classList.toggle('gallery-view', !isProject);
+    viewer.classList.toggle('pipeline-view', isPipeline);
     if (isProject) renderCase(items[viewerIndex], works[viewerIndex]);
-    else renderCertificate(items[viewerIndex]);
+    else renderGallery(items[viewerIndex], isPipeline);
     viewer.scrollTop = 0;
     enter(content);
   }
   viewer.querySelector('.previous').onclick = () => renderView(viewerIndex - 1);
   viewer.querySelector('.next').onclick = () => renderView(viewerIndex + 1);
   viewer.querySelector('.dismiss').onclick = () => viewer.close();
+  document.querySelectorAll('.pipeline-open').forEach(button => {
+    button.onclick = () => openView('pipeline', 0, button);
+  });
+  cards.forEach(card => card.addEventListener('click', event => {
+    if (!card.hasAttribute('data-pipeline')) return;
+    event.preventDefault();
+    openView('pipeline', Number(card.dataset.pipeline), card);
+  }));
   viewer.addEventListener('keydown', event => {
     if (event.altKey || event.metaKey || event.ctrlKey || event.target.closest('.zoom-stage')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -92,13 +106,14 @@
           <span class="accent micro">${story.field}</span>
           <h2 id="viewer-title">${titleOf(article)}</h2>
           <p>${story.title}</p>
+          <div class="case-problem"><span class="micro accent">The problem</span>${story.problem}</div>
         </div>
       </div>
       <flow-diagram data-flow="${key}"></flow-diagram>
       <div class="case-story">
-        <section><h3>Challenge</h3><p>${story.challenge}</p></section>
-        <section><h3>Design decision</h3><p>${story.decision}</p></section>
-        <section><h3>Result</h3><p>${story.result}</p></section>
+        <section><h3>Engineering challenge</h3><p>${story.challenge}</p></section>
+        <section><h3>My solution</h3><p>${story.decision}</p></section>
+        <section><h3>Outcome</h3><p>${story.result}</p></section>
       </div>
       <div class="case-foot">
         <h3>Engineering notes</h3>
@@ -174,11 +189,18 @@
   // Each role uses a public, high-level description of the work.
   const marks = ['pocketful-logo.svg', 'maq.png', 'iiser-kolkata.webp', 'lpu-logo.svg'];
   const examples = ['Backend workflows', 'Data pipeline', 'Research dashboard'];
-  document.querySelectorAll('.role').forEach((role,i) => {
+  const roles = [...document.querySelectorAll('.role')];
+  roles.forEach((role,i) => {
     const mark = document.createElement('span');
     mark.className = 'company-mark';
     mark.innerHTML = `<img src="assets/marks/${marks[i]}" loading="lazy" alt="">`;
-    role.querySelector('.role-identity').prepend(mark);
+    // Constrain the sticky identity to the text row, above the full-width diagram.
+    const identity = role.querySelector('.role-identity');
+    const sidebar = document.createElement('div');
+    sidebar.className = 'role-sidebar';
+    identity.before(sidebar);
+    sidebar.append(identity);
+    identity.prepend(mark);
     if (role.classList.contains('education')) return;
     const details = document.createElement('details');
     details.className = 'role-system';
@@ -194,6 +216,22 @@
     };
   });
 
+  // Highlight the role closest to the reading line, including expanded workflows.
+  let currentRole;
+  function highlightRole() {
+    const line = innerHeight * .35;
+    const active = roles.find(role => {
+      const rect = role.getBoundingClientRect();
+      return rect.top <= line && rect.bottom > line;
+    });
+    if (active === currentRole) return;
+    currentRole?.classList.remove('is-current');
+    active?.classList.add('is-current');
+    currentRole = active;
+  }
+  window.addEventListener('scroll', highlightRole, { passive: true });
+  new ResizeObserver(highlightRole).observe(document.querySelector('.timeline'));
+
   const skills = [
     ['go','Go','Backend','I use Go for brokerage services at Pocketful and the API behind both Market Walk storefronts.','Pocketful','pocketful'],
     ['postgresql','PostgreSQL','Storage','I use PostgreSQL for orders and customer records in The Market Walk and for recurring mandate lookups at Pocketful.','The Market Walk','market'],
@@ -207,7 +245,7 @@
   const constellation = document.querySelector('.constellation');
   const sky = constellation.querySelector('.sky');
   const skillLink = constellation.querySelector('.skill-story a');
-  const list = document.querySelector('.toolkit dl');
+  const list = document.querySelector('.skill-index');
   list.id = 'toolkit';
   const skillButtons = skills.map(([key,name],i) => {
     const button = document.createElement('button');
@@ -232,8 +270,12 @@
     skillLink.textContent = 'See ' + destination + ' ↗';
     const projectIndex = projects.findIndex(item => item.dataset.project===target);
     skillLink.href = '#' + (projectIndex < 0 ? target : 'work');
-    skillLink.onclick = () => {
+    skillLink.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (target === 'toolkit') list.open = true;
       if (projectIndex >= 0 && activeProject!==projectIndex) selectProject(projectIndex);
+      goTo(document.querySelector(skillLink.hash));
     };
   }
   constellation.hidden = false;
@@ -249,15 +291,18 @@
       openView('certificate',i,link);
     });
   });
-  function renderCertificate(link) {
-    const title = titleOf(link);
-    const issuer = link.querySelector('.face span').textContent;
+  function renderGallery(item, isPipeline) {
+    const title = isPipeline ? item.title : titleOf(item);
+    const issuer = isPipeline ? item.source : item.querySelector('.face span').textContent;
+    const kind = isPipeline ? 'Pipeline' : 'Certificate';
+    const proofAction = isPipeline ? '' : item.hostname === 'learn.microsoft.com' ? 'Verify at Microsoft' : 'Open original';
     content.innerHTML = `
       <div class="gallery-heading">
         <div><span class="micro accent">${issuer}</span><h2 id="viewer-title">${title}</h2></div>
-        <a class="pill" target="_blank" rel="noopener">Verify certificate <span aria-hidden="true">↗</span></a>
+        ${isPipeline ? '<p class="pipeline-description"></p>' :
+          '<a class="pill" target="_blank" rel="noopener">${proofAction} <span aria-hidden="true">↗</span></a>'}
       </div>
-      <div class="zoom-stage" tabindex="0" role="region" aria-label="Certificate preview, scroll to pan when zoomed">
+      <div class="zoom-stage" tabindex="0" role="region" aria-label="${kind} preview, scroll to pan when zoomed">
         <div class="zoom-canvas"><img alt=""></div>
       </div>
       <div class="zoom-tools">
@@ -265,12 +310,44 @@
         <button aria-label="Reset zoom"></button>
         <button aria-label="Zoom in">+</button>
       </div>`;
-    content.querySelector('.gallery-heading a').href = link.href;
     const stage = content.querySelector('.zoom-stage');
     const canvas = stage.firstElementChild;
     const image = canvas.querySelector('img');
-    image.src = link.querySelector('img').src;
-    image.alt = title + ' certificate issued to Aditya Kumar';
+    if (isPipeline) {
+      image.src = item.src;
+      image.alt = title + ' — ' + item.description;
+      content.querySelector('.pipeline-description').textContent = item.description;
+      const strip = document.createElement('div');
+      strip.className = 'pipeline-strip';
+      strip.setAttribute('role','group');
+      strip.setAttribute('aria-label','Pipeline screens');
+      pipelineScreens.forEach((screen,i) => {
+        const button = document.createElement('button');
+        button.setAttribute('aria-pressed', String(i === viewerIndex));
+        button.setAttribute('aria-label', screen.title);
+        const thumbnail = new Image();
+        thumbnail.src = screen.src;
+        thumbnail.alt = '';
+        button.append(thumbnail);
+        button.onclick = () => {
+          renderView(i);
+          content.querySelector('.pipeline-strip [aria-pressed=true]').focus({preventScroll:true});
+        };
+        strip.append(button);
+      });
+      content.append(strip);
+      const original = document.createElement('a');
+      original.className = 'text-link original-screen';
+      original.href = item.src;
+      original.target = '_blank';
+      original.rel = 'noopener';
+      original.textContent = 'Open full resolution ↗';
+      content.append(original);
+    } else {
+      content.querySelector('.gallery-heading a').href = item.href;
+      image.src = item.querySelector('img').src;
+      image.alt = title + ' certificate issued to Aditya Kumar';
+    }
     const [minus,reset,plus] = content.querySelectorAll('.zoom-tools button');
     let level = 1;
     function zoom(to) {
@@ -288,15 +365,15 @@
       }
       minus.disabled = level===1;
       plus.disabled = level===3;
-      reset.textContent = Math.round(level*100)+'%';
+      reset.textContent = level === 1 ? 'Fit' : Math.round(level*100)+'%';
       image.style.cursor = level===1 ? 'zoom-in':'zoom-out';
     }
     minus.onclick = () => zoom(level-.5);
     plus.onclick = () => zoom(level+.5);
     reset.onclick = () => zoom(1);
     image.onclick = () => zoom(level===1?2:1);
-    if (link.classList.contains('featured-award')) {
-      const pages = link.querySelectorAll('.award-pages img');
+    if (!isPipeline && item.classList.contains('featured-award')) {
+      const pages = item.querySelectorAll('.award-pages img');
       const switcher = document.createElement('div');
       switcher.className = 'award-switch';
       switcher.setAttribute('role','group');
@@ -339,6 +416,7 @@
     button.style.translate = (dx*12)+'px '+(dy*9)+'px';
   });
   window.addEventListener('blur',release);
+  window.addEventListener('scroll',release,{ passive:true });
   document.documentElement.addEventListener('pointerleave',release);
   motionButton.addEventListener('click',release);
   reducedMotion.addEventListener('change',release);

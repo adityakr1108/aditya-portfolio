@@ -6,7 +6,7 @@ The contact buttons open the same form. On Cloudflare Pages, the browser sends a
 | --- | --- |
 | Resend sender | Aditya Kumar <contact@adityakr1108.tech> |
 | Resend delivery target | contact@adityakr1108.tech |
-| Private destination | aditya.kr.agrawal1108@gmail.com through Cloudflare Email Routing |
+| Private destination | Your verified inbox through Cloudflare Email Routing |
 | Reply-To | The visitor’s email address |
 | Secret | `RESEND_API_KEY` |
 
@@ -14,7 +14,7 @@ The contact buttons open the same form. On Cloudflare Pages, the browser sends a
 
 1. Check [Resend Domains](https://resend.com/domains) for **adityakr1108.tech**. If needed, add the DNS records Resend displays for the sending domain and wait for verification. A verified subdomain only covers addresses under that subdomain.
 2. Create a [Resend API key](https://resend.com/api-keys) with sending permission for that domain. Keep it out of HTML, browser JavaScript, Git and screenshots.
-3. In Cloudflare Email Routing, create or confirm a custom address for contact@adityakr1108.tech and route it to aditya.kr.agrawal1108@gmail.com. The private address stays in Cloudflare's routing rule and never appears in the portfolio.
+3. In Cloudflare Email Routing, create or confirm a custom address for contact@adityakr1108.tech and route it to your verified private inbox. The private address stays in Cloudflare's routing rule and never appears in the portfolio.
 4. For Cloudflare Pages, select the portfolio folder as the project root. Use portfolio if the repository includes its parent directory. Set the build command to npm run build and the output directory to dist. The root also contains the functions directory.
 5. In the Pages project, open Settings → Variables and Secrets. Add RESEND_API_KEY as an encrypted production secret. Set a preview secret separately only if preview deployments should send real mail.
 6. Deploy through Pages Git integration or run npx wrangler pages deploy dist from the portfolio root after building. A static drag-and-drop upload omits the Functions handler.

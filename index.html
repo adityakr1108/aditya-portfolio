@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Aditya Kumar, backend developer at Pocketful. Go services, data pipelines, and interactive 3D projects.">
   <meta name="theme-color" content="#101010">
-  <title>Aditya Kumar — Backend Developer</title>
+  <title>Aditya Kumar | Backend Developer · Go &amp; Data Pipelines</title>
+  <link rel="icon" type="image/webp" href="assets/aditya-portrait.webp">
+  <meta property="og:title" content="Aditya Kumar | Backend Developer · Go &amp; Data Pipelines">
+  <meta property="og:image" content="https://adityakr1108.tech/assets/aditya-portrait.webp">
+  <meta property="og:image:alt" content="Black-and-white portrait of Aditya Kumar">
   <link rel="preload" href="assets/vendor/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="showcase.css">
@@ -13,6 +17,7 @@
   <script defer fetchpriority="high" src="assets/vendor/gsap.min.js"></script>
   <script defer fetchpriority="high" src="assets/vendor/ScrollTrigger.min.js"></script>
   <script defer fetchpriority="high" src="assets/vendor/lenis.min.js"></script>
+  <script defer src="pipelines.js"></script>
   <script defer fetchpriority="high" src="script.js"></script>
   <script defer fetchpriority="high" src="contact.js"></script>
   <script defer src="architecture.js"></script>
@@ -26,13 +31,21 @@
     <nav class="primary micro" aria-label="Primary">
       <a href="#work">Work</a>
       <a href="#experience">Experience</a>
-      <a href="assets/aditya-kumar-cv.pdf" download>Résumé ↓</a>
+      <a href="/resume" target="_blank" rel="noopener">Résumé ↗</a>
     </nav>
     <div class="header-actions">
       <a class="pill" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
       <button id="open-menu" class="menu-icon" aria-label="Open menu" aria-expanded="false" aria-haspopup="dialog" aria-controls="menu"><span></span></button>
     </div>
   </header>
+
+  <nav class="quick-nav" aria-label="Quick navigation" hidden>
+    <a href="#top" aria-label="Back to top">↑</a>
+    <a href="#experience">Experience</a>
+    <a href="#work">Projects</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact <span aria-hidden="true">↗</span></a>
+  </nav>
 
   <dialog id="menu" aria-label="Site navigation" data-lenis-prevent>
     <div class="menu-body wrap">
@@ -46,15 +59,15 @@
       <nav aria-label="All sections">
         <a href="#top">Home</a>
         <a href="#expertise">Expertise</a>
+        <a href="#experience">Experience</a>
         <a href="#work">Projects</a>
         <a href="#about">About</a>
         <a href="#credentials">Certificates</a>
-        <a href="#experience">Experience</a>
         <a href="#highlights">Highlights</a>
         <a href="#contact">Contact</a>
       </nav>
       <div class="menu-bottom micro">
-        <a href="assets/aditya-kumar-cv.pdf" download>Download résumé ↓</a>
+        <a href="/resume/download" download="Aditya-Kumar-CV.pdf">Download résumé ↓</a>
         <a href="mailto:contact@adityakr1108.tech">contact@adityakr1108.tech</a>
       </div>
     </div>
@@ -125,33 +138,26 @@
         <div class="spotlight" data-topic="backend">
           <h2 class="divider" id="expertise-title">Engineering expertise</h2>
           <div class="floating">
-            <span class="expertise-card" aria-hidden="true">
-              <span class="card-turn">
-                <img src="assets/market.webp" alt="">
-                <img src="assets/aero.webp" alt="">
-                <img src="assets/garden.webp" alt="">
-              </span>
-            </span>
-            <span class="expertise-card" aria-hidden="true">
-              <span class="card-turn">
-                <img src="assets/store.webp" alt="">
-                <img src="assets/farm-concept.jpg" alt="">
-                <img src="assets/trail.webp" alt="">
-              </span>
-            </span>
-            <a class="expertise-card wiki-card" href="https://2024.igem.wiki/iiser-kolkata/" target="_blank" rel="noopener" aria-label="Open the IISER Kolkata iGEM 2024 website">
-              <span class="card-turn">
-                <img src="assets/igem-wiki.webp" alt="">
-                <span>iGEM ↗</span>
-              </span>
+            <a class="expertise-card" href="https://littlegarden.adityakr1108.tech/garden/ancient-garden" target="_blank" rel="noopener">
+              <img src="assets/expertise/woodland-trail.png" alt="">
+              <span>3D Garden</span>
+              <small>Built progress tracking</small>
             </a>
-            <span class="expertise-card" aria-hidden="true">
-              <span class="card-turn">
-                <img src="assets/market-walk.jpg" alt="">
-                <img src="assets/certificate-data.webp" alt="">
-                <img src="assets/botanists.webp" alt="">
-              </span>
-            </span>
+            <a class="expertise-card" href="https://marketwalk.adityakr1108.tech/mall" target="_blank" rel="noopener">
+              <img src="assets/expertise/market-floor.png" alt="">
+              <span>3D Market</span>
+              <small>Linked both storefronts</small>
+            </a>
+            <a class="expertise-card" href="https://littlegarden.adityakr1108.tech/garden/therapeutic-herbs" target="_blank" rel="noopener">
+              <img src="assets/expertise/leaf-lab.png" alt="">
+              <span>Leaf Lab</span>
+              <small>Built the plant data API</small>
+            </a>
+            <a class="expertise-card" href="https://marketwalk.adityakr1108.tech/mall" target="_blank" rel="noopener">
+              <img src="assets/expertise/market-checkout.jpg" alt="">
+              <span>3D Checkout</span>
+              <small>Synced carts and orders</small>
+            </a>
           </div>
           <div class="disciplines" role="group" aria-label="Engineering specialties">
             <button aria-pressed="true" aria-controls="backend">Backend systems</button>
@@ -159,15 +165,87 @@
             <button aria-pressed="false" aria-controls="web">Interactive web</button>
           </div>
           <div class="focus-copy">
-            <p id="backend">Go, REST APIs, PostgreSQL and Redis<br><a href="#pocketful">Payment systems at Pocketful ↗</a></p>
-            <p id="data" hidden>ETL, Python, Kusto and Airflow<br><a href="#maq">Data quality at MAQ ↗</a> <a href="https://drive.google.com/file/d/1AGxybew4JDGINbSwNzgk1ZO4TdRN1V8T/view?usp=sharing" target="_blank" rel="noopener">Tableau certificate ↗</a></p>
-            <p id="web" hidden>Flask, JavaScript, Tailwind CSS and Chart.js<br><a href="https://2024.igem.wiki/iiser-kolkata/" target="_blank" rel="noopener">iGEM 2024 · IISER Kolkata ↗</a></p>
+            <p id="backend">Go, FastAPI, PostgreSQL and Redis<br><a href="#pocketful">Payment systems at Pocketful ↗</a></p>
+            <p id="data" hidden>ETL, Python, Kusto and Airflow<br><button class="pipeline-open" aria-haspopup="dialog">View 5 pipeline screens ↗</button> <a href="#maq">MAQ Software ↗</a></p>
+            <p id="web" hidden>React, TypeScript, Tailwind CSS and Chart.js<br><a href="https://2024.igem.wiki/iiser-kolkata/" target="_blank" rel="noopener">iGEM 2024 · IISER Kolkata ↗</a></p>
           </div>
         </div>
       </div>
     </section>
 
     <div class="page-progress" aria-hidden="true"></div>
+    <section class="section wrap" id="experience" aria-labelledby="experience-title">
+      <h2 class="divider" id="experience-title">Experience &amp; education</h2>
+      <dl class="stats" aria-label="Engineering impact">
+        <div><dt>Installment limit per plan</dt><dd><span data-count="10">10</span>×</dd><dd>From 60 to 600 at Pocketful</dd></div>
+        <div><dt>Monitored datasets</dt><dd><span data-count="75">75</span>+</dd><dd>One dashboard at MAQ</dd></div>
+        <div><dt>Concurrent Go workers</dt><dd><span data-count="50">50</span></dd><dd>Processing securities data</dd></div>
+        <div><dt>Research sources</dt><dd><span data-count="50">50</span>+</dd><dd>Connected at IISER Kolkata</dd></div>
+      </dl>
+      <div class="timeline">
+        <article class="role role-featured" id="pocketful">
+          <div class="role-identity"><p class="date">Jun 2026 — Present · Okhla</p><h3>Pocketful</h3><p class="job">Backend Developer</p><ul class="tags" aria-label="Technologies"><li>Go</li><li>PostgreSQL</li><li>Redis</li><li>MongoDB</li></ul></div>
+          <div class="role-details">
+            <p class="role-lead">I build Go services that help investors update brokerage accounts, set up recurring investments and retrieve portfolio statements.</p>
+            <dl class="role-results">
+              <div><dt>60 → 600</dt><dd>Installments per recurring plan</dd></div>
+              <div><dt>₹25 lakh</dt><dd>eNACH mandate limit</dd></div>
+              <div><dt>50 workers</dt><dd>Securities data processing</dd></div>
+            </dl>
+            <ul class="impact-list">
+              <li><strong>Account changes.</strong> I connected Signzy and Digio so a second provider can take over when an eSign request fails. The same flow handles bank, nominee and contact updates, trading segments, freezes and closures.</li>
+              <li><strong>Mutual fund payments.</strong> I integrated BSE Star MF mandate linking and UPI AutoPay, validated payment modes and moved recurring-order lookups to PostgreSQL.</li>
+              <li><strong>Portfolio statements.</strong> I built the MFCentral flow from QR consent to statement retrieval. Parallel workers check pending requests while investors wait for their consolidated statements.</li>
+            </ul>
+            <details class="notes">
+              <summary>More engineering work</summary>
+              <ul class="impact-list">
+                <li><strong>Redemptions.</strong> I automated early pay-in file delivery. A Redis lock and a database check prevent overlapping jobs and retries from sending duplicate files.</li>
+                <li><strong>Identity checks.</strong> I integrated Finvu account retrieval, generated temporary S3 links for HyperVerge on demand and added WhatsApp delivery when an SMS verification code fails.</li>
+                <li><strong>KYC operations.</strong> I optimized MongoDB queries for the review queue, fixed sorting and pagination, and updated bulk client reports so generated PDFs are read-only.</li>
+                <li><strong>Market data.</strong> I built a bounded Go worker pool for securities data, paired parallel Redis reads with bulk PostgreSQL writes and added retries for missed jobs. I also built bond details and volume sorting for market screeners.</li>
+                <li><strong>Production support.</strong> I rolled out mutual fund features in stages, tracked BSE API latency and removed personal data from application logs.</li>
+              </ul>
+            </details>
+          </div>
+        </article>
+        <article class="role" id="maq">
+          <div class="role-identity"><p class="date">May — Dec 2025 · Noida</p><h3>MAQ Software</h3><p class="job">Associate Software Developer</p><ul class="tags" aria-label="Technologies"><li>ETL</li><li>Kusto (KQL)</li><li>Python</li></ul></div>
+          <div class="role-details">
+            <p class="role-lead">I maintained the pipelines behind daily executive reporting and hourly dashboards.</p>
+            <div class="project-links">
+              <button class="text-link pipeline-open" aria-haspopup="dialog">Explore pipeline monitoring ↗</button>
+              <a class="text-link" href="https://drive.google.com/file/d/1AGxybew4JDGINbSwNzgk1ZO4TdRN1V8T/view?usp=sharing" target="_blank" rel="noopener">Tableau certificate ↗</a>
+            </div>
+            <dl class="role-results"><div><dt>75+ datasets</dt><dd>Monitored in one Kusto dashboard</dd></div></dl>
+            <ul class="impact-list"><li>Centralized freshness, row counts, and schema checks for on-call engineers across executive and Clarity reporting datasets.</li><li>Diagnosed recurring data delays and adjusted pipeline schedules to improve report timeliness.</li><li>Built Python alerts that reached on-call engineers through Slack, phone, and email.</li></ul>
+          </div>
+        </article>
+        <article class="role" id="esolei">
+          <div class="role-identity"><p class="date">Mar — Nov 2024 · Kolkata</p><h3>E-SOLEI</h3><p class="job">Full-Stack Developer · IISER Kolkata</p><ul class="tags" aria-label="Technologies"><li>Flask</li><li>Tailwind CSS</li><li>Chart.js</li></ul></div>
+          <div class="role-details">
+            <p class="role-lead">I built a research app that helped the IISER Kolkata team explore and present lab data at iGEM Paris 2024.</p>
+            <dl class="role-results"><div><dt>50+ sources</dt><dd>Connected in one research application</dd></div><div><dt>Gold</dt><dd>iGEM Paris 2024 team medal</dd></div></dl>
+            <ul class="impact-list"><li>Connected research data sources through Flask and REST APIs.</li><li>Built a searchable JavaScript interface for combining datasets that previously required manual spreadsheet lookups.</li><li>Created mobile-friendly Chart.js dashboards for the team’s presentation.</li></ul>
+            <a class="text-link" href="https://2024.igem.wiki/iiser-kolkata/">Explore the iGEM project <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="role education" id="education">
+          <div class="role-identity">
+            <p class="date">Aug 2022 — May 2026 · Punjab</p>
+            <h3>Lovely Professional University</h3>
+            <p class="job">B.Tech · Computer Science Engineering</p>
+          </div>
+          <div class="role-details">
+            <dl class="role-results">
+              <div><dt>8.3 / 10</dt><dd>CGPA</dd></div>
+              <div><dt>Top 10%</dt><dd>Dean’s List</dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="section wrap" id="work" aria-labelledby="work-title">
       <h2 class="divider" id="work-title">Selected work</h2>
       <div class="project-grid">
@@ -250,14 +328,9 @@
         <div class="bio">
           <p class="write">I’m Aditya Kumar. At Pocketful I build the services behind account changes, recurring investments and portfolio statements.</p>
           <p>Outside work, I use the same skills to build 3D worlds you can shop in or learn from.</p>
-          <a class="pill" href="assets/aditya-kumar-cv.pdf" download>Download résumé ↓</a>
+          <a class="pill" href="/resume/download" download="Aditya-Kumar-CV.pdf">Download résumé ↓</a>
         </div>
       </div>
-      <dl class="stats">
-        <div><dt>Mutual fund installments supported, up from 60</dt><dd><span data-count="600">600</span></dd></div>
-        <div><dt>Datasets monitored at MAQ Software</dt><dd><span data-count="75">75</span>+</dd></div>
-        <div><dt>Research sources connected at IISER Kolkata</dt><dd><span data-count="50">50</span>+</dd></div>
-      </dl>
       <div class="toolkit reveal">
         <h3>Technical skills</h3>
         <div class="constellation" hidden>
@@ -270,27 +343,27 @@
             <a class="text-link" href="#work"></a>
           </div>
         </div>
-        <dl>
+        <details class="skill-index">
+          <summary>Full technology list</summary>
+          <dl>
           <div><dt>Languages</dt><dd>Go, Python, Java, SQL, TypeScript</dd></div>
           <div><dt>Backend</dt><dd>REST, FastAPI, Flask, Spring Boot, OpenAPI</dd></div>
           <div><dt>Data and storage</dt><dd>PostgreSQL, Redis, MongoDB, Supabase, AWS S3</dd></div>
           <div><dt>Delivery and frontend</dt><dd>Docker, Git, GitHub Actions, Airflow, React, Three.js</dd></div>
-        </dl>
+          </dl>
+        </details>
       </div>
     </section>
-    <div class="belt" aria-hidden="true">
-      <div><span>Go</span><span>Python</span><span>PostgreSQL</span><span>Redis</span><span>Three.js</span><span>Docker</span><span>React</span><span>FastAPI</span></div>
-    </div>
 
     <section class="section wrap" id="credentials" aria-labelledby="credentials-title">
       <h2 class="divider" id="credentials-title">Certificates</h2>
       <div class="certificates">
         <a class="certificate featured-award" href="https://drive.google.com/file/d/16RUOMmB8IXykUb_eOrPtNABtxUpg-XrP/view?usp=sharing">
           <span class="face">
-            <span>iGEM Foundation · Paris 2024</span>
+            <span class="issuer igem">iGEM Foundation · Paris 2024</span>
             <strong>iGEM Gold Medal</strong>
             <small>I led web development for IISER Kolkata’s team, bringing research from 50+ sources into one interactive dashboard.</small>
-            <span class="award-action">View certificate <b aria-hidden="true">↗</b></span>
+            <span class="award-action">View both certificates <b aria-hidden="true">↗</b></span>
           </span>
           <span class="award-pages" aria-hidden="true">
             <img src="assets/certificate-igem-member.webp" loading="lazy" alt="">
@@ -299,78 +372,16 @@
         </a>
         <a class="certificate" href="https://learn.microsoft.com/en-gb/users/adityakumar-4856/credentials/b5eb5b6e21351c19">
           <span class="fold"><img src="assets/certificate-azure.webp" loading="lazy" alt=""></span>
-          <span class="face"><span>Microsoft Certified</span><strong>Azure AI Apps and Agents Developer Associate</strong><span>Oct 2026 ↗</span></span>
+          <span class="face"><span class="issuer microsoft">Microsoft Certified</span><strong>Azure AI Apps and Agents Developer Associate</strong><span class="credential-link">Oct 2026<b>Verify ↗</b></span></span>
         </a>
         <a class="certificate" href="https://drive.google.com/file/d/1qIgqPTwzoyPUp6Q0nHI7-vfUCsGA9RQA/view?usp=sharing">
           <span class="fold"><img src="assets/certificate-cloud.webp" loading="lazy" alt=""></span>
-          <span class="face"><span>NPTEL · IIT Kharagpur</span><strong>Cloud Computing</strong><span>Oct 2024 ↗</span></span>
+          <span class="face"><span class="issuer nptel">NPTEL · IIT Kharagpur</span><strong>Cloud Computing</strong><span class="credential-link">Oct 2024<b>View proof ↗</b></span></span>
         </a>
         <a class="certificate" href="https://drive.google.com/file/d/1jMwe1LMP-ML8nsjOyd8BAUSdbi1sVNZE/view?usp=sharing">
           <span class="fold"><img src="assets/certificate-cpp.webp" loading="lazy" alt=""></span>
-          <span class="face"><span>Codio · Coursera</span><strong>Programming in C++</strong><span>Dec 2023 ↗</span></span>
+          <span class="face"><span class="issuer codio">Codio · Coursera</span><strong>Programming in C++</strong><span class="credential-link">Dec 2023<b>View proof ↗</b></span></span>
         </a>
-      </div>
-    </section>
-
-    <section class="section wrap" id="experience" aria-labelledby="experience-title">
-      <h2 class="divider" id="experience-title">Experience &amp; education</h2>
-      <div class="timeline">
-        <article class="role role-featured" id="pocketful">
-          <div class="role-identity"><p class="date">Jun 2026 — Present · Okhla</p><h3>Pocketful</h3><p class="job">Backend Developer</p><ul class="tags" aria-label="Technologies"><li>Go</li><li>PostgreSQL</li><li>Redis</li><li>MongoDB</li></ul></div>
-          <div class="role-details">
-            <p class="role-lead">I build Go services that help investors update brokerage accounts, set up recurring investments and retrieve portfolio statements.</p>
-            <dl class="role-results">
-              <div><dt>60 → 600</dt><dd>Installments per recurring plan</dd></div>
-              <div><dt>₹25 lakh</dt><dd>eNACH mandate limit</dd></div>
-              <div><dt>50 workers</dt><dd>Securities data processing</dd></div>
-            </dl>
-            <ul class="impact-list">
-              <li><strong>Account changes.</strong> I connected Signzy and Digio so a second provider can take over when an eSign request fails. The same flow handles bank, nominee and contact updates, trading segments, freezes and closures.</li>
-              <li><strong>Mutual fund payments.</strong> I integrated BSE Star MF mandate linking and UPI AutoPay, validated payment modes and moved recurring-order lookups to PostgreSQL.</li>
-              <li><strong>Portfolio statements.</strong> I built the MFCentral flow from QR consent to statement retrieval. Parallel workers check pending requests while investors wait for their consolidated statements.</li>
-            </ul>
-            <details class="notes">
-              <summary>More engineering work</summary>
-              <ul class="impact-list">
-                <li><strong>Redemptions.</strong> I automated early pay-in file delivery. A Redis lock and a database check prevent overlapping jobs and retries from sending duplicate files.</li>
-                <li><strong>Identity checks.</strong> I integrated Finvu account retrieval, generated temporary S3 links for HyperVerge on demand and added WhatsApp delivery when an SMS verification code fails.</li>
-                <li><strong>KYC operations.</strong> I optimized MongoDB queries for the review queue, fixed sorting and pagination, and updated bulk client reports so generated PDFs are read-only.</li>
-                <li><strong>Market data.</strong> I built a bounded Go worker pool for securities data, paired parallel Redis reads with bulk PostgreSQL writes and added retries for missed jobs. I also built bond details and volume sorting for market screeners.</li>
-                <li><strong>Production support.</strong> I rolled out mutual fund features in stages, tracked BSE API latency and removed personal data from application logs.</li>
-              </ul>
-            </details>
-          </div>
-        </article>
-        <article class="role" id="maq">
-          <div class="role-identity"><p class="date">May — Dec 2025 · Noida</p><h3>MAQ Software</h3><p class="job">Associate Software Developer</p><ul class="tags" aria-label="Technologies"><li>ETL</li><li>Kusto (KQL)</li><li>Python</li></ul></div>
-          <div class="role-details">
-            <p class="role-lead">I maintained the pipelines behind daily executive reporting and hourly dashboards.</p>
-            <dl class="role-results"><div><dt>75+ datasets</dt><dd>Monitored in one Kusto dashboard</dd></div></dl>
-            <ul class="impact-list"><li>Centralized freshness, row counts, and schema checks for on-call engineers across executive and Clarity reporting datasets.</li><li>Diagnosed recurring data delays and adjusted pipeline schedules to improve report timeliness.</li><li>Built Python alerts that reached on-call engineers through Slack, phone, and email.</li></ul>
-          </div>
-        </article>
-        <article class="role" id="esolei">
-          <div class="role-identity"><p class="date">Mar — Nov 2024 · Kolkata</p><h3>E-SOLEI</h3><p class="job">Full-Stack Developer · IISER Kolkata</p><ul class="tags" aria-label="Technologies"><li>Flask</li><li>Tailwind CSS</li><li>Chart.js</li></ul></div>
-          <div class="role-details">
-            <p class="role-lead">I built a research app that helped the IISER Kolkata team explore and present lab data at iGEM Paris 2024.</p>
-            <dl class="role-results"><div><dt>50+ sources</dt><dd>Connected in one research application</dd></div><div><dt>Gold</dt><dd>iGEM Paris 2024 team medal</dd></div></dl>
-            <ul class="impact-list"><li>Connected research data sources through Flask and REST APIs.</li><li>Built a searchable JavaScript interface for combining datasets that previously required manual spreadsheet lookups.</li><li>Created mobile-friendly Chart.js dashboards for the team’s presentation.</li></ul>
-            <a class="text-link" href="https://2024.igem.wiki/iiser-kolkata/">Explore the iGEM project <span aria-hidden="true">↗</span></a>
-          </div>
-        </article>
-        <article class="role education" id="education">
-          <div class="role-identity">
-            <p class="date">Aug 2022 — May 2026 · Punjab</p>
-            <h3>Lovely Professional University</h3>
-            <p class="job">B.Tech · Computer Science Engineering</p>
-          </div>
-          <div class="role-details">
-            <dl class="role-results">
-              <div><dt>8.3 / 10</dt><dd>CGPA</dd></div>
-              <div><dt>Top 10%</dt><dd>Dean’s List</dd></div>
-            </dl>
-          </div>
-        </article>
       </div>
     </section>
 

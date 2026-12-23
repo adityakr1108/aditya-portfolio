@@ -13,6 +13,7 @@ The site includes animated project case studies, interactive architecture diagra
 - iGEM Gold Medal, Azure, NPTEL and C++ certificate gallery
 - Responsive layout with reduced-motion support
 - Server-side contact form using Cloudflare Pages Functions
+- [Résumé publishing from Overleaf Free](RESUME.md) with a Windows download watcher and Cloudflare KV
 
 ## Run locally
 
@@ -27,6 +28,19 @@ npm run dev
 Open http://127.0.0.1:8788/.
 
 Opening index.html directly also works for the static portfolio preview. The contact form opens an email draft in that mode.
+
+### Pipeline screenshots
+
+The public build includes five approved screenshots in `assets/pipelines/`. Select **Data Pipelines** under Engineering Expertise and open any of the four cards to browse all five images. The MAQ Software experience section opens the same gallery.
+
+To preview a separate private set, keep `hourly.jpg`, `dependencies.jpg`, `daily.jpg`, `flows.jpg` and `feeder.jpg` in the ignored `local-pipelines/` directory. On Windows, run the following from the project root.
+
+~~~powershell
+node build.mjs --local-pipelines
+py -m http.server 8789 --bind 127.0.0.1 --directory .preview
+~~~
+
+Open http://127.0.0.1:8789/#expertise and select Data Pipelines. Keep `.preview/` private. Deploy only the standard `dist/` output.
 
 ## Cloudflare Pages
 
@@ -45,6 +59,8 @@ Add RESEND_API_KEY as an encrypted Cloudflare Pages secret. Keep the key out of 
 The contact function sends to contact@adityakr1108.tech. Configure Cloudflare Email Routing to forward that address to your private inbox.
 
 More contact setup details are available in [CONTACT.md](CONTACT.md).
+
+For the CV, configure the production `RESUME_KV` binding and `RESUME_TOKEN_SHA256` secret using [RESUME.md](RESUME.md). The header opens `/resume` and the menu and About buttons download `/resume/download`. Both routes fall back to the bundled PDF.
 
 ## Project structure
 
@@ -67,7 +83,7 @@ build.mjs              Copies public files into dist/
 npm test
 ~~~
 
-The tests cover validation, cross-site request blocking, delivery failures, idempotency and burst protection.
+The tests cover contact validation and delivery, résumé publishing, access checks, fallback and PDF responses. On Windows, also run `powershell.exe -NoProfile -File tests/resume-watcher.ps1` for the offline download watcher tests.
 
 ## License
 

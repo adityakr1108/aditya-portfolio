@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "npm run build && npx --yes wrangler@4.169.1 pages dev dist --ip 127.0.0.1 --port 8788 --kv RESUME_KV --compatibility-date=2025-08-01",
-    "test": "node --test tests/contact.test.mjs tests/resume.test.mjs",
+    "test": "node --test tests/contact.test.mjs tests/resume.test.mjs tests/review.test.mjs",
     "resume:setup": "powershell.exe -NoProfile -File tools/resume.ps1 -Setup",
     "resume:start": "powershell.exe -NoProfile -File tools/resume.ps1 -Start",
     "resume:watch": "powershell.exe -NoProfile -File tools/resume.ps1 -Watch",

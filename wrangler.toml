@@ -6,3 +6,11 @@ compatibility_date = "2025-08-01"
 [[env.production.kv_namespaces]]
 binding = "RESUME_KV"
 id = "3af76322d3b443b092e15ca077da2e17"
+
+[[env.production.d1_databases]]
+binding = "REVIEW_DB"
+database_name = "linkedin-reviews"
+database_id = "a09ca200-9bbe-4e69-80c7-4a38d5ccf4ef"
+
+[env.production.ai]
+binding = "AI"

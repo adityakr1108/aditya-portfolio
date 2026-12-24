@@ -1,0 +1,96 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {onRequest} from '../functions/api/linkedin-review.js';
+import {endpoint} from '../review-ui.js';
+
+const key='a'.repeat(64);
+const target=Date.parse('2026-12-28T09:00:00+05:30');
+const args={day:'2026-12-28',topic:'knowledge',member:'aditya'};
+const draft={...args,action:'submit',test:false,body:'Hello <script>bad()</script>\n\nSource: https://example.com',
+  source:{title:'Title',url:'https://example.com',evidence:'Reference'}};
+
+function setup(t){
+  const sql=new DatabaseSync(':memory:');
+  t.after(()=>sql.close());
+  sql.exec(readFileSync('review.sql','utf8'));
+  const db={prepare(q){const stmt=sql.prepare(q);
+    function bind(...a){return {first:()=>stmt.get(...a),all:()=>({results:stmt.all(...a)}),run:()=>stmt.run(...a)}}
+    return {...bind(),bind}}};
+  let now=target-3000000, email;
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    email=JSON.parse(options.body);
+    return Response.json({id:'accepted'});
+  });
+  const env={REVIEW_DB:db,RESEND_API_KEY:'local',
+    REVIEW_TOKEN_SHA256:createHash('sha256').update(key).digest('hex'),
+    AI:{run:async(_,req)=>({response:req.max_tokens && req.messages[0].content.includes('PASS')?'PASS':'Example '.repeat(100)})}};
+  async function call(body,auth=false){
+    const headers={'Content-Type':'application/json',Origin:new URL(endpoint).origin};
+    if(auth)headers.Authorization='Bearer '+key;
+    const res=await onRequest({env,request:new Request(endpoint,{method:'POST',headers,body:JSON.stringify(body)})});
+    return {code:res.status,...await res.json()};
+  }
+  const service=body=>call({...args,...body},true);
+  const token=()=>email.html.match(/#([a-f0-9]{64})\/approve/)[1];
+  const act=(action,version,body)=>call({action,token:token(),version,body});
+  return {service,call,env,act,token,email:()=>email,time:t=>{now=t}};
+}
+
+test('only an authenticated scheduler sends email, GET and view never approve',async t=>{
+  const x=setup(t);
+  assert.equal((await x.call(draft)).code,403);
+  assert.equal((await x.service(draft)).sent,true);
+  assert.equal((await x.service(draft)).code,409);
+  const msg=x.email();
+  assert.ok(!msg.html.includes('<script>'));
+  for(const k of ['approve','edit','regenerate','reject']) assert.ok(msg.html.includes('/'+k));
+  const page=await onRequest({env:x.env,request:new Request(endpoint)});
+  assert.equal(page.status,200);
+  assert.equal((await x.act('view')).row.state,'pending');
+  x.time(target);
+  assert.equal((await x.service({action:'claim'})).approved,false);
+  assert.equal((await x.act('approve',1)).code,410);
+});
+test('save invalidates approval, stale links fail, only exact approved text can be claimed once',async t=>{
+  const x=setup(t);
+  await x.service(draft);
+  const edited='My final edited copy.\n\nApproved ✅';
+  assert.equal((await x.act('approve',1)).row.state,'approved');
+  assert.equal((await x.act('edit',2,edited)).row.state,'pending');
+  assert.equal((await x.act('approve',1)).code,409);
+  assert.equal((await x.act('approve',3)).row.body,edited);
+  assert.equal((await x.service({action:'claim'})).code,409);
+  x.time(target);
+  assert.equal((await x.service({action:'claim',member:'wrong'})).approved,false);
+  const claims=await Promise.all([x.service({action:'claim'}),x.service({action:'claim'})]);
+  assert.deepEqual(claims.filter(c=>c.approved).map(c=>c.body),[edited]);
+  assert.equal((await x.service({action:'published',version:4})).ok,true);
+  assert.equal((await x.service({action:'history'})).history.length,1);
+  x.time(target+60000);
+  assert.equal((await x.service({action:'claim'})).code,409);
+});
+for(const mode of ['reject','regenerate','failed generation','test','edit']){
+  test(mode+' never authorizes a live post',async t=>{
+    const x=setup(t);
+    await x.service({...draft,test:mode==='test'});
+    await x.act('approve',1);
+    if(mode==='reject'){
+      assert.equal((await x.act('reject',2)).row.state,'rejected');
+      assert.equal((await x.act('approve',3)).code,409);
+    }
+    if(mode==='edit')await x.act('edit',2,'Replacement');
+    if(mode==='regenerate'||mode==='failed generation'){
+      if(mode==='failed generation')x.env.AI.run=async()=>{throw Error()};
+      const r=await x.act('regenerate',2);
+      assert.equal(r.row.state,'pending');
+      assert.equal(r.code,mode==='regenerate'?200:422);
+    }
+    x.time(target);
+    assert.equal((await x.service({action:'claim'})).approved,false);
+  });
+}

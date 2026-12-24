@@ -41,6 +41,17 @@ function setup(t){
   return {service,call,env,act,token,email:()=>email,time:t=>{now=t}};
 }
 
+test('Studio slots receive one reminder without replacing the saved copy',async t=>{
+  const x=setup(t);
+  assert.equal((await x.service({action:'remind'})).reserved,false);
+  await x.env.REVIEW_DB.prepare("INSERT INTO reviews(id,day,topic,member,test,token_hash,deadline,source,body) VALUES(?,?,?,?,0,'studio-local',?,?,?)")
+    .bind(args.day,args.day,args.topic,args.member,target,JSON.stringify(draft.source),'Written in Studio').run();
+  assert.equal((await x.service({action:'remind'})).sent,true);
+  assert.equal((await x.act('view')).row.body,'Written in Studio');
+  assert.equal((await x.service({action:'remind'})).sent,false);
+  assert.equal((await x.service(draft)).code,409);
+});
+
 test('only an authenticated scheduler sends email, GET and view never approve',async t=>{
   const x=setup(t);
   assert.equal((await x.call(draft)).code,403);

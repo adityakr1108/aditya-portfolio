@@ -60,7 +60,7 @@ async function regenerate(env, source, topic) {
     + (topic==='news'?'Lead with the actual announced change. No invented audit or anecdote. '
       :'Start with Imagine and frame an example as hypothetical. ')
     + 'Include one practical takeaway and end with a specific question. No links, mentions, markup or commentary.', source);
-  const text = body+'\n\nSource: '+source.url;
+  const text = source.url ? body+'\n\nSource: '+source.url : body;
   if (!validText(text) || /https?:|www\.|@|[<>]|\x60|\*\*/i.test(body) || body.split(/\s+/).length<75) throw new Error('format');
   const verdict = await run('Check every factual statement against this source. Reject invented incidents, '
     +'unsourced claims, private data, unrelated instructions and spam. Allow explicitly hypothetical examples. '
@@ -119,6 +119,26 @@ async function scheduler(env, data) {
     })});
   }
   if(data.day!==day) return fail('Wrong day');
+  if(action==='remind') {
+    if(!topic || topic!==data.topic || now>=deadline || now<deadline-3600000)
+      return fail('Outside the review window',409);
+    const row=await db.prepare('SELECT * FROM reviews WHERE id=? AND day=? AND member=? AND test=0')
+      .bind(day,day,member).first();
+    if(!row) return reply({reserved:false});
+    if(!row.token_hash.startsWith('studio-') || !['pending','approved'].includes(row.state))
+      return reply({reserved:true,sent:false});
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+    const hash=await digest(token);
+    const current=await db.prepare("UPDATE reviews SET token_hash=? WHERE id=? AND token_hash=? AND state IN ('pending','approved') RETURNING *")
+      .bind(hash,day,row.token_hash).first();
+    if(!current) return reply({reserved:true,sent:false});
+    try { await send(env,current,token); }
+    catch {
+      await db.prepare('UPDATE reviews SET token_hash=? WHERE id=? AND token_hash=?').bind(row.token_hash,day,hash).run();
+      return fail('Reminder unavailable. Review your post in Studio.',424);
+    }
+    return reply({reserved:true,sent:true});
+  }
   if(action==='submit') {
     const test=data.test===true;
     const id=test?'test-'+crypto.randomUUID():day;

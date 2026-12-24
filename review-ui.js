@@ -7,16 +7,18 @@ const actions = {approve: 'Approve', edit: 'Edit', regenerate: 'Regenerate', rej
 export function mail(row, token) {
   const href = key => endpoint + '#' + token + '/' + key;
   const title = (row.test ? 'TEST · ' : '') + labels[row.topic] + ' · ' + row.day;
-  const timing = row.test ? 'Practice only. This post cannot go live.' :
+  const timing = row.test ? 'Practice only. This post cannot go live.' : row.state==='approved' ?
+    'Already approved for 9:00 AM IST today. Editing or regenerating will clear approval.' :
     'Review before 9:00 AM IST today. Without approval this post will be skipped.';
-  const buttons = Object.entries(actions).map(([key,label]) =>
+  const options = Object.entries(actions).filter(([key])=>row.state!=='approved'||key!=='approve');
+  const buttons = options.map(([key,label]) =>
     '<a href="' + href(key) + '" style="display:inline-block;font-weight:bold;padding:12px 15px;border-radius:8px;margin:0 6px 8px 0;text-decoration:none;background:' +
     (key === 'approve' ? '#ff572b;color:#111' : '#252525;color:' + (key === 'reject' ? '#ffac96' : '#fff')) + '">' + label + '</a>').join('');
   return {
     from: 'Aditya Tech Publisher <contact@adityakr1108.tech>',
     to: ['contact@adityakr1108.tech'],
     subject: (row.test ? '[Test] ' : '') + 'Review your LinkedIn post · ' + row.day,
-    text: [title, timing, row.body, ...Object.keys(actions).map(k => actions[k] + ' ' + href(k)),
+    text: [title, timing, row.body, ...options.map(([k]) => actions[k] + ' ' + href(k)),
       'Confirm on the private page. Keep this email private.'].join('\n\n'),
     html: `<div style="background:#ededeb;padding:24px 10px;font:16px/1.55 Arial,sans-serif;color:#171717">
       <div style="max-width:610px;margin:auto;background:white;border-radius:16px;overflow:hidden">

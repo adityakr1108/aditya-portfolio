@@ -120,3 +120,13 @@ test('custom dates deliver only the exact image approved through the review page
   assert.equal((await x.service({action:'claim',day,topic,withMedia:true})).visual,visual);
   assert.equal((await x.service({action:'published',day,topic,version:2})).ok,true);
 });
+test('expired tests and previews keep a topic reserved across all future runs',async t=>{
+  const x=setup(t);
+  assert.equal((await x.service({...draft,test:true})).sent,true);
+  await x.env.REVIEW_DB.prepare('DELETE FROM reviews WHERE test=1').run();
+  assert.equal((await x.service(draft)).code,409);
+  const item={action:'record-preview',title:'Fresh concept',url:'https://example.org/preview'};
+  assert.equal((await x.service(item)).saved,true);
+  assert.equal((await x.service({...item,url:'https://example.org/other'})).saved,false);
+  assert.equal((await x.service({action:'history'})).history.length,2);
+});

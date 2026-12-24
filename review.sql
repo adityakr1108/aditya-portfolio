@@ -1,3 +1,6 @@
+CREATE TABLE IF NOT EXISTS owner_schedules (
+  member TEXT PRIMARY KEY, plan TEXT NOT NULL, revision TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS reviews (
   id TEXT PRIMARY KEY,
   day TEXT NOT NULL,

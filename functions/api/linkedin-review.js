@@ -122,6 +122,16 @@ async function scheduler(env, data) {
     return reply({ready:!!(env.AI && env.RESEND_API_KEY?.trim())});
   }
   if(!/^[a-zA-Z0-9_-]{1,120}$/.test(member||'')) return fail('Missing profile');
+  // A claimed post can always record its final status, even if the owner paused meanwhile.
+  const rec=['schedule','remind','submit'].includes(action)?
+    await db.prepare('SELECT plan,revision FROM owner_schedules WHERE member=?').bind(member).first():null;
+  const plan=rec?JSON.parse(rec.plan):null;
+  const rule=plan?.days[new Date(deadline).getUTCDay()];
+  if(action==='schedule'){
+    return reply({paused:!!plan?.paused,configured:!!plan,revision:rec?.revision||'',
+      rule:rule&&!plan.paused?{...rule,notes:rule.context==='notes'?plan.notes:'',perspective:plan.perspective,
+        style:plan.style,mode:plan.mode,prompt:typePrompt(rule.topic)}:null});
+  }
   if(action==='history') {
     const rows=await db.prepare('SELECT day,topic,title,url FROM used_topics WHERE member=? ORDER BY rowid').bind(member).all();
     return reply({history:rows.results});
@@ -135,6 +145,7 @@ async function scheduler(env, data) {
   }
   if(data.day!==day) return fail('Wrong day');
   if(action==='remind') {
+    if(plan?.paused)return reply({reserved:true,sent:false});
     if(!topic || topic!==data.topic || now>=deadline || now<deadline-3600000)
       return fail('Outside the review window',409);
     const row=await db.prepare('SELECT * FROM reviews WHERE day=? AND member=? AND test=0')
@@ -159,15 +170,18 @@ async function scheduler(env, data) {
     const id=(test?'test-':'draft-')+crypto.randomUUID();
     if(!test && (data.test!==false || !topic || topic!==data.topic || now>=deadline || now<deadline-3600000))
       return fail('Outside the review window',409);
-    const source=data.source;
-    if(!['news','knowledge'].includes(data.topic) || !validText(data.body) ||
-       !source?.url?.startsWith('https://') || !source.title || !source.evidence ||
-       !data.body.endsWith('\n\nSource: '+source.url)) return fail('Invalid draft');
+    if(!test&&rec&&(plan.paused||!rule||data.revision!==rec.revision))return fail('Schedule changed',409);
+    const custom=!test&&!!rule;
+    const source=custom?{...data.source,postType:rule.topic}:data.source;
+    const ownNotes=custom&&rule.context==='notes';
+    if((!custom&&!['news','knowledge'].includes(data.topic)) || !validText(data.body) ||
+       !source?.title || !source.evidence || (ownNotes?source.url!==''||source.evidence!==plan.notes:
+       !source.url?.startsWith('https://') || !data.body.endsWith('\n\nSource: '+source.url))) return fail('Invalid draft');
     if(!env.RESEND_API_KEY?.trim()) return fail('Mail configuration missing',503);
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
     await db.prepare("DELETE FROM reviews WHERE test=1 AND deadline<?").bind(now).run();
-    const row=await db.prepare('INSERT INTO reviews (id,day,topic,member,test,token_hash,deadline,source,body) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING *')
-      .bind(id,day,data.topic,member,Number(test),await digest(token),test?now+3600000:deadline,JSON.stringify(source),data.body).first();
+    const row=await db.prepare("INSERT INTO reviews (id,day,topic,member,test,token_hash,deadline,source,body,visual_mode) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ?=1 OR COALESCE((SELECT revision FROM owner_schedules WHERE member=?),'')=? ON CONFLICT DO NOTHING RETURNING *")
+      .bind(id,day,data.topic,member,Number(test),await digest(token),test?now+3600000:deadline,JSON.stringify(source),data.body,custom?plan.mode:'auto',Number(test),member,rec?.revision||'').first();
     if(!row) return fail('The date or source has already been used.',409);
     try { await send(env,row,token); }
     catch (err) {
@@ -177,12 +191,14 @@ async function scheduler(env, data) {
       console.error('Review delivery:', diagnostic);
       return fail(diagnostic,424);
     }
+    if(ownNotes)await db.prepare('INSERT OR IGNORE INTO used_topics(member,day,topic,title,url) VALUES(?,?,?,?,?)')
+      .bind(member,day,rule.topic,source.title,'studio:'+source.title).run();
     return reply({sent:true,test});
   }
   if(!topic || data.topic!==topic) return fail('Wrong slot',409);
   if(action==='claim') {
     if(now<deadline || now>=deadline+60000) return fail('Outside 09:00 IST',409);
-    const row=await db.prepare("UPDATE reviews SET state='claimed' WHERE day=? AND member=? AND test=0 AND state='approved' AND deadline=? AND (topic=? OR ?='custom') AND (visual IS NULL OR ?=1) RETURNING body,version,visual")
+    const row=await db.prepare("UPDATE reviews SET state='claimed' WHERE day=? AND member=? AND test=0 AND state='approved' AND deadline=? AND (topic=? OR ?='custom') AND (visual IS NULL OR ?=1) AND NOT EXISTS (SELECT 1 FROM owner_schedules WHERE member=reviews.member AND json_extract(plan,'$.paused')=1) RETURNING body,version,visual")
       .bind(day,member,deadline,topic,topic,Number(data.withMedia===true)).first();
     return reply({approved:!!row, ...row});
   }

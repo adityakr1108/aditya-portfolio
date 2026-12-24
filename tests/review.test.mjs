@@ -41,6 +41,28 @@ function setup(t){
   return {service,call,env,act,token,email:()=>email,time:t=>{now=t}};
 }
 
+test('private schedule enforces revisions, notes, attachment and a pause after approval',async t=>{
+  const x=setup(t),db=x.env.REVIEW_DB;
+  assert.equal((await x.service({action:'schedule'})).configured,false);
+  const plan={paused:false,days:[null,{topic:'story',context:'notes'}],notes:'My project notes for this week',mode:'none',style:'brief'};
+  await db.prepare("INSERT INTO owner_schedules VALUES(?,?,'v1')").bind(args.member,JSON.stringify(plan)).run();
+  const settings=await x.service({action:'schedule'});
+  assert.equal(settings.rule.topic,'story');
+  assert.equal((await x.service(draft)).code,409);
+  assert.ok((await x.service({...draft,revision:'v1',body:'Private review',source:{title:'Story',url:'',evidence:plan.notes}})).sent);
+  const row=(await x.act('view')).row;
+  assert.equal(row.topic,'story');
+  assert.equal(row.visual_mode,'none');
+  assert.equal((await x.act('approve',1)).code,200);
+  plan.paused=true;
+  await db.prepare("UPDATE owner_schedules SET plan=?,revision='v2'").bind(JSON.stringify(plan)).run();
+  assert.equal((await x.service({action:'schedule'})).rule,null);
+  assert.equal((await x.service({action:'remind'})).sent,false);
+  x.time(target);
+  assert.equal((await x.service({action:'claim'})).approved,false);
+  assert.equal((await x.act('view')).row?.state??(await db.prepare('SELECT state FROM reviews').first()).state,'approved');
+});
+
 test('Studio slots receive one reminder without replacing the saved copy',async t=>{
   const x=setup(t);
   assert.equal((await x.service({action:'remind'})).reserved,false);

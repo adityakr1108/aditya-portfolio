@@ -15,12 +15,23 @@ async function digest(text) {
 }
 
 async function send(env, row, token) {
-  const res = await fetch('https://api.resend.com/emails', {
-    method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
-    headers:{Authorization:'Bearer '+env.RESEND_API_KEY.trim(), 'Content-Type':'application/json',
-      'Idempotency-Key':'linkedin/'+row.id},
-    body:JSON.stringify(mail(row, token))
-  });
+  const payload = JSON.stringify(mail(row, token));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let res;
+  try {
+    res = await fetch('https://api.resend.com/emails', {
+      method:'POST', redirect:'error', signal:controller.signal,
+      headers:{Authorization:'Bearer '+env.RESEND_API_KEY.trim(), 'Content-Type':'application/json',
+        'Idempotency-Key':'linkedin/'+row.id},
+      body:payload
+    });
+  } catch (err) {
+    const type = ['TypeError','AbortError','NetworkError'].includes(err?.name) ? err.name : 'TransportError';
+    throw new Error('Resend transport ' + type);
+  } finally {
+    clearTimeout(timer);
+  }
   const receipt = await res.json().catch(() => ({}));
   if (!res.ok || !receipt.id) {
     // Only return a provider error category to the authenticated scheduler.
@@ -119,8 +130,8 @@ async function scheduler(env, data) {
     try { await send(env,row,token); }
     catch (err) {
       await db.prepare("DELETE FROM reviews WHERE id=? AND state='pending' AND version=1").bind(id).run();
-      const diagnostic = /^Resend [0-9]{3} [a-z_]+$/.test(err.message)
-        ? err.message : 'Resend request failed';
+      const diagnostic = /^Resend ([0-9]{3} [a-z_]+|transport [A-Za-z]+)$/.test(err.message)
+        ? err.message : 'Resend payload construction failed';
       console.error('Review delivery:', diagnostic);
       return fail(diagnostic,424);
     }

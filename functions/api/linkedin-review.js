@@ -55,11 +55,14 @@ async function regenerate(env, source, topic) {
       {role:'user',content:JSON.stringify(data)}], max_tokens:550});
     return result.response.trim();
   };
-  const body = await run('Write a fresh plain-text LinkedIn post for backend engineers, 120–165 words. '
+  const body = await run('Write a fresh plain-text LinkedIn post for backend engineers, 105–145 words. '
     + 'Use only the evidence supplied. Never invent incidents, numbers, personal experience or outcomes. '
     + (topic==='news'?'Lead with the actual announced change. No invented audit or anecdote. '
       :'Start with Imagine and frame an example as hypothetical. ')
-    + 'Include one practical takeaway and end with a specific question. No links, mentions, markup or commentary.', source);
+    + 'Put the opening sentence on its own line in under 16 words. Use short paragraphs separated by blank lines. '
+    + 'Show 2–3 practical checks on consecutive lines starting with • and a space. Explain a trade-off. '
+    + 'Close with a specific question on its own line, a blank line and two relevant CamelCase hashtags. '
+    + 'No links, mentions, markdown, section labels or commentary.', source);
   const text = source.url ? body+'\n\nSource: '+source.url : body;
   if (!validText(text) || /https?:|www\.|@|[<>]|\x60|\*\*/i.test(body) || body.split(/\s+/).length<75) throw new Error('format');
   const verdict = await run('Check every factual statement against this source. Reject invented incidents, '

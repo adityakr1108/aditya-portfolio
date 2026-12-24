@@ -2,7 +2,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 // The Pages output contains only public files. Secrets and functions stay outside.
 const files = ['styles.css', 'script.js', 'pipelines.js', 'architecture.js',
-  'showcase.js', 'showcase.css', 'contact.js', 'contact.css', 'assets', 'post-types.js', 'post-visual.js'];
+  'showcase.js', 'showcase.css', 'contact.js', 'contact.css', 'assets', 'post-types.js', 'post-visual.js', 'story.js', 'story-visual.js'];
 const preview = process.argv.includes('--local-pipelines');
 const output = preview ? '.preview' : 'dist';
 await mkdir(output, { recursive: true });

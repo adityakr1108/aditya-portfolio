@@ -1,5 +1,6 @@
 // Source for both review clients. Sync to portfolio/post-visual.js before releasing.
 import {typeName} from './post-types.js';
+import {drawStory,storyFor} from './story-visual.js';
 const patterns=[
   [/if-none-match|304 not modified/i,'HTTP revalidation','Cached ETag','Conditional GET','304 or body'],
   [/if-match|lost update/i,'Optimistic concurrency','Read version','If-Match','Write or retry'],
@@ -42,7 +43,9 @@ export function describe(text,topic,mode){
     title:flow?flow[1]:topic==='custom'?'Perspective':typeName(topic),nodes:flow?flow.slice(2):[]};
 }
 
-export function drawVisual(canvas,text,topic,mode='auto',author=null){
+export function drawVisual(canvas,text,topic,mode='auto',author=null,plan=null){
+  const story=mode==='auto'?storyFor(text,topic,plan):null;
+  if(story){drawStory(canvas,story,topic,author);return}
   const {headline,title,nodes}=describe(text,topic,mode);
   const match=text.match(/^Source:\s*(https:\/\/\S+)/im);
   let publisher='';

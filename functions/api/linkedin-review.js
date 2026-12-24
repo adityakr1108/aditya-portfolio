@@ -121,7 +121,8 @@ async function scheduler(env, data) {
       await db.prepare("DELETE FROM reviews WHERE id=? AND state='pending' AND version=1").bind(id).run();
       const diagnostic = /^Resend [0-9]{3} [a-z_]+$/.test(err.message)
         ? err.message : 'Resend request failed';
-      return fail(diagnostic,502);
+      console.error('Review delivery:', diagnostic);
+      return fail(diagnostic,424);
     }
     return reply({sent:true,test});
   }

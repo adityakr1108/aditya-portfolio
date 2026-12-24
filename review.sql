@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS reviews (
   deadline INTEGER NOT NULL,
   source TEXT NOT NULL,
   body TEXT NOT NULL,
+  visual TEXT,
+  visual_mode TEXT NOT NULL DEFAULT 'auto',
   version INTEGER NOT NULL DEFAULT 1,
   generations INTEGER NOT NULL DEFAULT 0,
   state TEXT NOT NULL DEFAULT 'pending'

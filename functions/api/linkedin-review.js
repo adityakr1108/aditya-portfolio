@@ -1,3 +1,4 @@
+import { validVisual } from '../../post-visual.js';
 import { endpoint, mail, page } from '../../review-ui.js';
 
 const common = {'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
@@ -7,7 +8,7 @@ const fail = (error, status=400) => reply({error}, status);
 const changed = () => fail('This version has changed or expired. Reload before deciding.', 409);
 const validText = text => typeof text === 'string' && text.trim() && text.length <= 2900
   && !/[\x00-\x09\x0b-\x1f\u202a-\u202e]/.test(text);
-const expose = row => ({body:row.body, day:row.day, state:row.state,
+const expose = row => ({body:row.body, visual:row.visual, visual_mode:row.visual_mode, day:row.day, state:row.state,
   topic:row.topic, test:!!row.test, version:row.version});
 async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -80,9 +81,14 @@ async function review(env, input) {
   if (!row || row.deadline<=Date.now()) return fail('This review link has expired or is invalid.',410);
   if (action==='view') return reply({row:expose(row)});
   if (row.version!==version || !['approved','pending'].includes(row.state)) return changed();
+  const mode=input.mode??row.visual_mode;
+  if(!['auto','cover','none'].includes(mode))return fail('Unknown attachment mode');
+  if(action==='approve'&&(!validVisual(input.visual)||(mode==='none')!==(input.visual==='none')))
+    return fail('Refresh to preview the visual before approving.');
+  const image=action==='approve'&&mode!=='none'?input.visual:null;
   const revise = (v, state, text, increment=0) => db.prepare(
-    "UPDATE reviews SET state=?,body=?,version=version+1,generations=generations+? WHERE id=? AND version=? AND deadline>? AND state IN ('approved','pending') RETURNING *"
-  ).bind(state,text,increment,row.id,v,Date.now()).first();
+    "UPDATE reviews SET state=?,body=?,visual=?,visual_mode=?,version=version+1,generations=generations+? WHERE id=? AND version=? AND deadline>? AND state IN ('approved','pending') RETURNING *"
+  ).bind(state,text,image,mode,increment,row.id,v,Date.now()).first();
   let updated;
   if (action==='approve' && row.state==='pending') updated=await revise(version,'approved',row.body);
   else if (action==='reject') updated=await revise(version,'rejected',row.body);
@@ -107,7 +113,7 @@ async function scheduler(env, data) {
   const db=env.REVIEW_DB, now=Date.now();
   const day=new Date(now+19800000).toISOString().slice(0,10);
   const deadline=Date.parse(day+'T09:00:00+05:30');
-  const topic=({1:'knowledge',4:'news'})[new Date(deadline).getUTCDay()];
+  const topic=({1:'knowledge',4:'news'})[new Date(deadline).getUTCDay()]||'custom';
   const {action,member}=data;
   if(action==='health') {
     await db.prepare('SELECT id FROM reviews LIMIT 1').first();
@@ -125,26 +131,26 @@ async function scheduler(env, data) {
   if(action==='remind') {
     if(!topic || topic!==data.topic || now>=deadline || now<deadline-3600000)
       return fail('Outside the review window',409);
-    const row=await db.prepare('SELECT * FROM reviews WHERE id=? AND day=? AND member=? AND test=0')
-      .bind(day,day,member).first();
+    const row=await db.prepare('SELECT * FROM reviews WHERE day=? AND member=? AND test=0')
+      .bind(day,member).first();
     if(!row) return reply({reserved:false});
     if(!row.token_hash.startsWith('studio-') || !['pending','approved'].includes(row.state))
       return reply({reserved:true,sent:false});
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
     const hash=await digest(token);
     const current=await db.prepare("UPDATE reviews SET token_hash=? WHERE id=? AND token_hash=? AND state IN ('pending','approved') RETURNING *")
-      .bind(hash,day,row.token_hash).first();
+      .bind(hash,row.id,row.token_hash).first();
     if(!current) return reply({reserved:true,sent:false});
     try { await send(env,current,token); }
     catch {
-      await db.prepare('UPDATE reviews SET token_hash=? WHERE id=? AND token_hash=?').bind(row.token_hash,day,hash).run();
+      await db.prepare('UPDATE reviews SET token_hash=? WHERE id=? AND token_hash=?').bind(row.token_hash,row.id,hash).run();
       return fail('Reminder unavailable. Review your post in Studio.',424);
     }
     return reply({reserved:true,sent:true});
   }
   if(action==='submit') {
     const test=data.test===true;
-    const id=test?'test-'+crypto.randomUUID():day;
+    const id=(test?'test-':'draft-')+crypto.randomUUID();
     if(!test && (data.test!==false || !topic || topic!==data.topic || now>=deadline || now<deadline-3600000))
       return fail('Outside the review window',409);
     const source=data.source;
@@ -170,12 +176,12 @@ async function scheduler(env, data) {
   if(!topic || data.topic!==topic) return fail('Wrong slot',409);
   if(action==='claim') {
     if(now<deadline || now>=deadline+60000) return fail('Outside 09:00 IST',409);
-    const row=await db.prepare("UPDATE reviews SET state='claimed' WHERE id=? AND day=? AND topic=? AND member=? AND test=0 AND state='approved' AND deadline=? RETURNING body,version")
-      .bind(day,day,topic,member,deadline).first();
+    const row=await db.prepare("UPDATE reviews SET state='claimed' WHERE day=? AND member=? AND test=0 AND state='approved' AND deadline=? AND (topic=? OR ?='custom') AND (visual IS NULL OR ?=1) RETURNING body,version,visual")
+      .bind(day,member,deadline,topic,topic,Number(data.withMedia===true)).first();
     return reply({approved:!!row, ...row});
   }
   if(action==='published') {
-    const row=await db.prepare("UPDATE reviews SET state='published' WHERE id=? AND member=? AND version=? AND state='claimed' AND test=0 RETURNING id")
+    const row=await db.prepare("UPDATE reviews SET state='published' WHERE day=? AND member=? AND version=? AND state='claimed' AND test=0 RETURNING id")
       .bind(day,member,data.version).first();
     return row?reply({ok:true}):changed();
   }
@@ -185,10 +191,10 @@ async function scheduler(env, data) {
 export async function onRequest({request,env}) {
   if (request.url!==endpoint) return fail('Unavailable',404);
   if (request.method==='GET') return new Response(page,{headers:{...common,'Content-Type':'text/html; charset=utf-8',
-    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" }});
+    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" }});
   if(request.method!=='POST') return fail('Method not allowed',405);
   if(!request.headers.get('content-type')?.startsWith('application/json') ||
-    Number(request.headers.get('content-length'))>48000) return fail('Invalid request',415);
+    Number(request.headers.get('content-length'))>750000) return fail('Invalid request',415);
   if(!env.REVIEW_DB) return fail('Storage is not configured.',503);
   try {
     const data=await request.json();

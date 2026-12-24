@@ -37,7 +37,7 @@ function setup(t){
   }
   const service=body=>call({...args,...body},true);
   const token=()=>email.html.match(/#([a-f0-9]{64})\/approve/)[1];
-  const act=(action,version,body)=>call({action,token:token(),version,body});
+  const act=(action,version,body)=>call({action,token:token(),version,body,mode:'none',visual:'none'});
   return {service,call,env,act,token,email:()=>email,time:t=>{now=t}};
 }
 
@@ -105,3 +105,18 @@ for(const mode of ['reject','regenerate','failed generation','test','edit']){
     assert.equal((await x.service({action:'claim'})).approved,false);
   });
 }
+test('custom dates deliver only the exact image approved through the review page',async t=>{
+  const x=setup(t), day='2026-12-29', topic='custom', deadline=target+86400000;
+  x.time(deadline-3000000);
+  await x.env.REVIEW_DB.prepare("INSERT INTO reviews(id,day,topic,member,test,token_hash,deadline,source,body) VALUES(?,?,?,?,0,'studio-local',?,?,?)")
+    .bind('custom-id',day,'knowledge',args.member,deadline,JSON.stringify(draft.source),'Custom').run();
+  assert.equal((await x.service({action:'remind',day,topic})).sent,true);
+  const visual=btoa('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x04\xb0\x00\x00\x02\xf8'+'x'.repeat(210)+'\x00\x00\x00\x00IEND\xaeB\x60\x82');
+  const approval={token:x.token(),action:'approve',version:1};
+  assert.equal((await x.call(approval)).code,400);
+  assert.equal((await x.call({...approval,visual})).row.visual,visual);
+  x.time(deadline);
+  assert.equal((await x.service({action:'claim',day,topic})).approved,false);
+  assert.equal((await x.service({action:'claim',day,topic,withMedia:true})).visual,visual);
+  assert.equal((await x.service({action:'published',day,topic,version:2})).ok,true);
+});

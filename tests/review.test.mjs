@@ -109,8 +109,11 @@ test('custom dates deliver only the exact image approved through the review page
   const x=setup(t), day='2026-12-29', topic='custom', deadline=target+86400000;
   x.time(deadline-3000000);
   await x.env.REVIEW_DB.prepare("INSERT INTO reviews(id,day,topic,member,test,token_hash,deadline,source,body) VALUES(?,?,?,?,0,'studio-local',?,?,?)")
-    .bind('custom-id',day,'knowledge',args.member,deadline,JSON.stringify(draft.source),'Custom').run();
+    .bind('custom-id',day,'knowledge',args.member,deadline,JSON.stringify({...draft.source,postType:'project'}),'Custom').run();
   assert.equal((await x.service({action:'remind',day,topic})).sent,true);
+  assert.match(x.email().html,/Project showcase/);
+  assert.match(x.email().text,/Project showcase/);
+  assert.equal((await x.act('view')).row.topic,'project');
   const visual=btoa('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x04\xb0\x00\x00\x02\xf8'+'x'.repeat(210)+'\x00\x00\x00\x00IEND\xaeB\x60\x82');
   const approval={token:x.token(),action:'approve',version:1};
   assert.equal((await x.call(approval)).code,400);

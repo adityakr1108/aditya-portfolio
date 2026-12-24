@@ -1,12 +1,12 @@
 // Keep approval links out of server logs and referrers. Only a button click can change state.
 export const endpoint = 'https://adityakr1108.tech/api/linkedin-review';
-const labels = { knowledge: 'Engineering lesson', news: 'Technology news' };
+import {typeName} from './post-types.js';
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const actions = {approve: 'Approve', edit: 'Edit', regenerate: 'Regenerate', reject: 'Reject'};
 
 export function mail(row, token) {
   const href = key => endpoint + '#' + token + '/' + key;
-  const title = (row.test ? 'TEST · ' : '') + labels[row.topic] + ' · ' + row.day;
+  const title = (row.test ? 'TEST · ' : '') + typeName(row.topic) + ' · ' + row.day;
   const timing = row.test ? 'Practice only. This post cannot go live.' : row.state==='approved' ?
     'Already approved for 9:00 AM IST today. Editing or regenerating will clear approval.' :
     'Review before 9:00 AM IST today. Without approval this post will be skipped.';
@@ -50,6 +50,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #fb8}button:disabl
 <p id="msg" role="status">Loading your draft…</p></main>
 <script type="module">
 import {drawVisual,snapshot} from '/post-visual.js';
+import {typeName} from '/post-types.js';
 const el = id => document.getElementById(id);
 const [token,choice] = location.hash.slice(1).split('/');
 let version, busy=false, current;
@@ -73,7 +74,7 @@ function visual(){
 el('mode').onchange=visual;
 function render(row) {
   current=row; version=row.version;
-  el('meta').textContent=(row.test?'TEST · ':'')+row.day+' · '+row.topic+' · Version '+version+' · '+row.state;
+  el('meta').textContent=(row.test?'TEST · ':'')+row.day+' · '+typeName(row.topic)+' · Version '+version+' · '+row.state;
   el('draft').hidden=false; el('copy').textContent=row.body; editing(false);
   el('mode').value=row.visual_mode;visual();
   if(row.state==='rejected') el('actions').style.display='none';

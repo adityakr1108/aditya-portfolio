@@ -1,4 +1,5 @@
 import { complete, guidance } from '../../writer.js';
+import { typePrompt, validType } from '../../post-types.js';
 import { validVisual } from '../../post-visual.js';
 import { endpoint, mail, page } from '../../review-ui.js';
 
@@ -9,15 +10,19 @@ const fail = (error, status=400) => reply({error}, status);
 const changed = () => fail('This version has changed or expired. Reload before deciding.', 409);
 const validText = text => typeof text === 'string' && text.trim() && text.length <= 2900
   && !/[\x00-\x09\x0b-\x1f\u202a-\u202e]/.test(text);
+function postType(row){
+  const type=JSON.parse(row.source).postType;
+  return validType(type)?type:row.topic;
+}
 const expose = row => ({body:row.body, visual:row.visual, visual_mode:row.visual_mode, day:row.day, state:row.state,
-  topic:row.topic, test:!!row.test, version:row.version});
+  topic:postType(row), test:!!row.test, version:row.version});
 async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
 }
 
 async function send(env, row, token) {
-  const payload = JSON.stringify(mail(row, token));
+  const payload = JSON.stringify(mail({...row,topic:postType(row)}, token));
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   let res;
@@ -51,12 +56,13 @@ async function send(env, row, token) {
 
 async function regenerate(env, source, topic) {
   const run=(prompt,data)=>complete(env.AI,prompt,data);
-  const body = await run(guidance+' Write a fresh plain-text LinkedIn post for backend engineers, 105–145 words. '
+  const lesson=topic==='knowledge'||topic==='news';
+  const body = await run((lesson?guidance:'')+' Write a fresh plain-text LinkedIn post for the audience in the draft, 105–145 words. '
     + 'Use only the evidence supplied. Never invent incidents, numbers, personal experience or outcomes. '
-    + (topic==='news'?'Lead with the actual announced change. No invented audit or anecdote. '
-      :'Start with Imagine and frame an example as hypothetical. ')
+    + typePrompt(topic)+' '
+    + 'Keep the original author’s perspective and tone. '
     + 'Put the opening sentence on its own line in under 16 words. Use short paragraphs separated by blank lines. '
-    + 'Use the three-line breakdown format. Explain a trade-off. '
+    + (lesson?'Use the three-line breakdown format. Explain a trade-off if supported. ':'')
     + 'Close with a specific question on its own line, a blank line and two relevant CamelCase hashtags. '
     + 'No links, mentions, markdown, section labels or commentary.', source);
   const url = source.url || source.reference;
@@ -95,7 +101,7 @@ async function review(env, input) {
     const pending=await revise(version,'pending',row.body,1);
     if(!pending) return changed();
     let text;
-    try { text=await regenerate(env, JSON.parse(row.source),row.topic); }
+    try { text=await regenerate(env, {...JSON.parse(row.source),draft:row.body},postType(row)); }
     catch {
       return reply({error:'A new draft could not be verified. The previous text is pending review. Edit it or try again.',
         row:expose(pending)},422);

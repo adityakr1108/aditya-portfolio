@@ -6,7 +6,7 @@ The site includes animated project case studies, interactive architecture diagra
 
 ## Highlights
 
-- Interactive case studies for The Market Walk, Little Botanists and AeroFarm
+- Interactive case studies for The Market Walk, Little Botanists, AeroFarm and [Studio](https://adityakr1108.tech/#project-studio), an invite-only LinkedIn writing and publishing workspace
 - Animated architecture diagrams with hover, keyboard and playback controls
 - Pocketful workflows for payments, statements, worker pools, eSign fallback and identity checks
 - Scroll-driven engineering expertise cards

@@ -53,6 +53,26 @@
         node('calendar', 'Calendar', 'ICS export', 'The generated task list can be exported as an ICS file so the grower can use it in a calendar app.')
       ]
     },
+    studio: {
+      'Member publishing': [
+        node('calendar', 'Calendar', 'Private drafts', 'A member chooses a date, a post type and an audience. The date helps them plan. Only the writer can start publication.'),
+        node('compute', 'AI writer', 'Workers AI', 'The writer can start with their own text or ask GPT-OSS 120B to draft a post from their notes and perspective.'),
+        node('screen', 'Preview', 'Canvas', 'I render the cover or diagram in the browser. The review screen shows the text and graphic together before the writer selects Publish now.'),
+        node('exchange', 'LinkedIn API', 'Publish now', 'The Worker checks the session and draft version in D1. It sends the reviewed text and optional graphic to the signed-in member’s profile.')
+      ],
+      'Member access': [
+        node('mail', 'Invitation', 'Single use', 'I create a private link that expires after 24 hours. The first new account to complete sign-in uses the invitation.'),
+        node('exchange', 'LinkedIn', 'OAuth 2.0', 'LinkedIn confirms the member’s identity and grants publishing permission. Studio keeps the access token in an encrypted session.'),
+        node('database', 'Cloudflare D1', 'Per member', 'The Worker uses the signed-in identity to scope reads and writes. Two members can save different drafts on the same date.'),
+        node('controls', 'Access control', 'Owner only', 'I can revoke access across all sessions and restore it later. Removing a workspace deletes its drafts and leaves existing LinkedIn posts intact.')
+      ],
+      'My schedule': [
+        node('calendar', 'Draft job', 'GitHub Actions', 'My own workflow prepares an engineering lesson on Mondays and a technology news post on Thursdays. I can also plan other dates in Studio.'),
+        node('mail', 'Email review', 'Resend', 'I receive a private review link and can edit, regenerate, reject or approve the draft.'),
+        node('database', 'Approval', 'Cloudflare D1', 'An edit clears the earlier approval. The publishing job can claim only the approved version for the scheduled date.'),
+        node('exchange', 'Publication', '9 AM IST', 'The scheduled job sends the approved post to my LinkedIn profile. If I have not approved it by the deadline, the job skips it.')
+      ]
+    },
     pocketful: {
       'Redemptions': [
         node('calendar', 'Scheduled job', 'Go', 'Two runs can overlap when a job is retried. I also added a negative-balance check before processing redemptions.'),

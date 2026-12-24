@@ -25,6 +25,14 @@
       challenge: 'Changing one input, such as humidity or nutrient levels, can affect the projected harvest and the financial forecast. The two views need to stay consistent.',
       decision: 'I paired a growth model with side-by-side charts and a financial planner. Growers can adjust inputs, compare scenarios and export a daily schedule to their calendar.',
       result: 'One interface brings together ten crop types, growth estimates, break-even timing and five-year profit projections. An offline backup keeps plans available without a connection.'
+    },
+    {
+      field: 'LinkedIn publishing',
+      title: 'From a personal scheduler to a private writing workspace.',
+      problem: 'I wanted to invite other writers to use my drafting tools while giving each person control over what reaches their LinkedIn profile.',
+      challenge: 'Two tabs can show different versions of a draft. A double click or a lost response from LinkedIn can also lead to a duplicate post.',
+      decision: 'I gave each draft a version number. When a writer clicks Publish now, a single database update checks the account and version, then marks the draft as sending. Only the request that succeeds can send the post.',
+      result: 'An outdated preview cannot publish over a newer edit. If LinkedIn never confirms delivery, Studio asks the writer to check their profile before trying again.'
     }
   ];
   const titleOf = item => item.querySelector('h3, .face strong').textContent;
@@ -132,6 +140,7 @@
   const grid = document.querySelector('.project-grid');
   const selector = document.createElement('div');
   selector.className = 'project-choices';
+  selector.style.setProperty('--project-count', projects.length);
   selector.setAttribute('role','group');
   selector.setAttribute('aria-label','Choose a project');
   grid.before(selector);
@@ -141,7 +150,10 @@
     tab.innerHTML = `<span class="micro">${number(i+1)}</span> ${title}`;
     project.id = 'project-' + project.dataset.project;
     tab.setAttribute('aria-controls',project.id);
-    tab.onclick = () => selectProject(i);
+    tab.onclick = () => {
+      selectProject(i);
+      history.replaceState(history.state, '', '#' + project.id);
+    };
     selector.append(tab);
 
     const oldLink = project.querySelector('.project-link');
@@ -184,7 +196,16 @@
     refreshLayout();
   }
   grid.classList.add('explorer');
-  selectProject(0);
+  function linkedProject() {
+    return projects.findIndex(project => '#' + project.id === location.hash);
+  }
+  selectProject(Math.max(0, linkedProject()));
+  window.addEventListener('hashchange', () => {
+    const index = linkedProject();
+    if (index < 0) return;
+    if (index !== activeProject) selectProject(index);
+    goTo(document.getElementById('work'), false);
+  });
 
   // Each role uses a public, high-level description of the work.
   const marks = ['pocketful-logo.svg', 'maq.png', 'iiser-kolkata.webp', 'lpu-logo.svg'];

@@ -313,6 +313,30 @@
             <a class="text-link" href="https://aero-farm-simulator.vercel.app/">Live demo ↗</a>
           </div>
         </article>
+        <article class="project studio" id="project-studio" data-project="studio">
+          <a class="project-link" href="assets/studio.png" aria-label="View the Studio post editor at full size">
+            <div class="project-image">
+              <div class="mockup">
+                <img src="assets/studio.png" alt="Studio editor with a sample LinkedIn post about duplicate orders and a diagram showing how to retry safely" width="1590" height="1119" loading="lazy">
+              </div>
+            </div>
+            <div class="project-name"><h3>Studio</h3><span class="open-project" aria-hidden="true">↗</span></div>
+          </a>
+          <ul class="tags" aria-label="Technologies"><li>Cloudflare Workers</li><li>D1</li><li>Workers AI</li><li>LinkedIn API</li></ul>
+          <p class="project-summary">I built an invite-only workspace where writers plan LinkedIn posts, turn notes into drafts with AI, and preview diagrams before publishing.</p>
+          <details class="notes">
+            <summary>How it works</summary>
+            <dl class="project-notes">
+              <div><dt>Private calendars</dt><dd>Members sign in with LinkedIn. A Cloudflare Worker uses their session to read and save only their own drafts in D1.</dd></div>
+              <div><dt>Writing and visuals</dt><dd>Writers choose from 11 post types and describe their audience. Workers AI drafts the text, and the browser draws a cover or diagram for review.</dd></div>
+              <div><dt>Publishing controls</dt><dd>Members publish manually. For my own posts, I built a separate GitHub Actions workflow that checks for approval before publishing at 9 AM IST.</dd></div>
+            </dl>
+          </details>
+          <div class="project-links">
+            <a class="text-link" href="assets/studio.png" target="_blank" rel="noopener">View screenshot ↗</a>
+            <a class="text-link" href="https://studio.adityakr1108.tech/beta">Private beta ↗</a>
+          </div>
+        </article>
       </div>
       <a href="#contact" class="round-action">
         <span class="cross" aria-hidden="true">+</span>
@@ -327,7 +351,7 @@
         <h3 class="story-heading"><span class="write">Backend</span><br><span class="write">developer.</span></h3>
         <div class="bio">
           <p class="write">I’m Aditya Kumar. At Pocketful I build the services behind account changes, recurring investments and portfolio statements.</p>
-          <p>Outside work, I use the same skills to build 3D worlds you can shop in or learn from.</p>
+          <p>Outside work, I build walkable 3D shops and gardens. I also built Studio to plan, review and publish my LinkedIn posts.</p>
           <a class="pill" href="/resume/download" download="Aditya-Kumar-CV.pdf">Download résumé ↓</a>
         </div>
       </div>
@@ -349,7 +373,7 @@
           <div><dt>Languages</dt><dd>Go, Python, Java, SQL, TypeScript</dd></div>
           <div><dt>Backend</dt><dd>REST, FastAPI, Flask, Spring Boot, OpenAPI</dd></div>
           <div><dt>Data and storage</dt><dd>PostgreSQL, Redis, MongoDB, Supabase, AWS S3</dd></div>
-          <div><dt>Delivery and frontend</dt><dd>Docker, Git, GitHub Actions, Airflow, React, Three.js</dd></div>
+          <div><dt>Delivery and frontend</dt><dd>Docker, Git, GitHub Actions, Cloudflare Workers, Airflow, React, Three.js</dd></div>
           </dl>
         </details>
       </div>

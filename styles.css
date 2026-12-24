@@ -489,6 +489,7 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
 .market { grid-column: 1 / 8 }
 .botanists { grid-column: 9 / -1; margin-top: 9vw }
 .farm { grid-column: 3 / 12 }
+.studio { grid-column: 2 / 12 }
 .project-link { display: block }
 .project-image { position: relative; display: grid; place-items: center; aspect-ratio: 1.45; overflow: hidden; border-radius: clamp(.65rem,1.25vw,1.4rem); background: #262321 }
 .mockup {
@@ -508,6 +509,15 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
 .botanists .mockup { width: 87%; transform: rotate(5deg) }
 .farm .project-image { --cover: url("assets/farm-concept.jpg"); aspect-ratio: 1.98 }
 .farm .mockup { width: 61% }
+.studio .project-image {
+  background: radial-gradient(ellipse at 75% 15%,#ff8a50,transparent 62%), linear-gradient(135deg,#702618,#e64a21 65%,#fe7136);
+}
+.studio .project-image::before {
+  background: radial-gradient(#fff3 1px,transparent 1.25px) center / 16px 16px;
+  filter: none;
+}
+.studio .mockup { background: #272525; padding: .7%; width: 72% }
+.studio .mockup img { border-radius: 1.9% / 2.7% }
 .project-link:is(:hover,:focus-visible) .mockup { transform: scale(1.10) }
 .project-link:is(:hover,:focus-visible) .project-image::before { transform: scale(1.06) }
 .project-name { padding-block: 1.2rem .75rem; gap: .45rem }

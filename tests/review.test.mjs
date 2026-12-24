@@ -21,12 +21,12 @@ function setup(t){
     return {...bind(),bind}}};
   let now=target-3000000, email;
   t.mock.method(Date,'now',()=>now);
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    assert.equal(url,'https://api.resend.com/emails');
-    email=JSON.parse(options.body);
+  t.mock.method(globalThis,'fetch',async request=>{
+    assert.equal(request.url,'https://api.resend.com/emails');
+    email=await request.json();
     return Response.json({id:'accepted'});
   });
-  const env={REVIEW_DB:db,RESEND_API_KEY:'local',
+  const env={REVIEW_DB:db,RESEND_API_KEY:'re_local',
     REVIEW_TOKEN_SHA256:createHash('sha256').update(key).digest('hex'),
     AI:{run:async(_,req)=>({response:req.max_tokens && req.messages[0].content.includes('PASS')?'PASS':'Example '.repeat(100)})}};
   async function call(body,auth=false){

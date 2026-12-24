@@ -19,16 +19,23 @@ async function send(env, row, token) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   let res;
+  let stage='credentials';
   try {
-    res = await fetch('https://api.resend.com/emails', {
-      method:'POST', redirect:'error', signal:controller.signal,
-      headers:{Authorization:'Bearer '+env.RESEND_API_KEY.trim(), 'Content-Type':'application/json',
-        'Idempotency-Key':'linkedin/'+row.id},
+    const secret=env.RESEND_API_KEY.trim();
+    if (!/^re_[a-zA-Z0-9_-]+$/.test(secret)) throw new TypeError();
+    stage='request';
+    const outbound = new Request('https://api.resend.com/emails', {
+      method:'POST', redirect:'manual', signal:controller.signal,
+      headers:{Authorization:'Bearer '+secret, 'Content-Type':'application/json',
+        'Idempotency-Key':'linkedin-'+row.id},
       body:payload
     });
+    stage='network';
+    res = await fetch(outbound);
   } catch (err) {
     const type = ['TypeError','AbortError','NetworkError'].includes(err?.name) ? err.name : 'TransportError';
-    throw new Error('Resend transport ' + type);
+    const hint = String(err?.message).match(/redirect|header|network connection lost|invalid url|invalid value|signal|fetch failed|blocked|timeout|disconnected|DNS|byteString/i)?.[0];
+    throw new Error('Resend '+stage+' '+type+(hint?' '+hint:''));
   } finally {
     clearTimeout(timer);
   }
@@ -130,7 +137,7 @@ async function scheduler(env, data) {
     try { await send(env,row,token); }
     catch (err) {
       await db.prepare("DELETE FROM reviews WHERE id=? AND state='pending' AND version=1").bind(id).run();
-      const diagnostic = /^Resend ([0-9]{3} [a-z_]+|transport [A-Za-z]+)$/.test(err.message)
+      const diagnostic = /^Resend ([0-9]{3} [a-z_]+|(credentials|request|network) [A-Za-z ]+)$/.test(err.message)
         ? err.message : 'Resend payload construction failed';
       console.error('Review delivery:', diagnostic);
       return fail(diagnostic,424);

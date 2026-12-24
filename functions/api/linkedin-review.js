@@ -114,7 +114,9 @@ async function review(env, input) {
 async function scheduler(env, data) {
   const db=env.REVIEW_DB, now=Date.now();
   const {action,member}=data;
-  const day=action==='published'?data.day:new Date(now+19800000).toISOString().slice(0,10);
+  const today=new Date(now+19800000).toISOString().slice(0,10);
+  const nextDay=new Date(now+19800000+86400000).toISOString().slice(0,10);
+  const day=action==='published'?data.day:action==='schedule'&&data.day===nextDay?nextDay:today;
   if(action==='health') {
     await db.prepare('SELECT id FROM reviews LIMIT 1').first();
     return reply({ready:!!(env.AI && env.RESEND_API_KEY?.trim())});

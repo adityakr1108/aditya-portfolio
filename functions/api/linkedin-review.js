@@ -21,7 +21,12 @@ async function send(env, row, token) {
       'Idempotency-Key':'linkedin/'+row.id},
     body:JSON.stringify(mail(row, token))
   });
-  if (!res.ok || !(await res.json()).id) throw new Error('delivery');
+  const receipt = await res.json().catch(() => ({}));
+  if (!res.ok || !receipt.id) {
+    // Only return a provider error category to the authenticated scheduler.
+    const category = /^[a-z_]{3,60}$/.test(receipt.name || '') ? receipt.name : 'unconfirmed';
+    throw new Error('Resend ' + res.status + ' ' + category);
+  }
 }
 
 async function regenerate(env, source, topic) {
@@ -112,9 +117,11 @@ async function scheduler(env, data) {
       .bind(id,day,data.topic,member,Number(test),await digest(token),test?now+3600000:deadline,JSON.stringify(source),data.body).first();
     if(!row) return fail('A draft already exists for today.',409);
     try { await send(env,row,token); }
-    catch {
+    catch (err) {
       await db.prepare("DELETE FROM reviews WHERE id=? AND state='pending' AND version=1").bind(id).run();
-      return fail('Resend did not confirm delivery. Retry draft creation.',502);
+      const diagnostic = /^Resend [0-9]{3} [a-z_]+$/.test(err.message)
+        ? err.message : 'Resend request failed';
+      return fail(diagnostic,502);
     }
     return reply({sent:true,test});
   }

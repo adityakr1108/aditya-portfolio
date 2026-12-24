@@ -7,9 +7,10 @@ const actions = {approve: 'Approve', edit: 'Edit', regenerate: 'Regenerate', rej
 export function mail(row, token) {
   const href = key => endpoint + '#' + token + '/' + key;
   const title = (row.test ? 'TEST · ' : '') + typeName(row.topic) + ' · ' + row.day;
+  const time = new Date(row.deadline).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
   const timing = row.test ? 'Practice only. This post cannot go live.' : row.state==='approved' ?
-    'Already approved for 9:00 AM IST today. Editing or regenerating will clear approval.' :
-    'Review before 9:00 AM IST today. Without approval this post will be skipped.';
+    'Already approved for '+time+' IST today. Editing or regenerating will clear approval.' :
+    'Review before '+time+' IST today. Without approval this post will be skipped.';
   const options = Object.entries(actions).filter(([key])=>row.state!=='approved'||key!=='approve');
   const buttons = options.map(([key,label]) =>
     '<a href="' + href(key) + '" style="display:inline-block;font-weight:bold;padding:12px 15px;border-radius:8px;margin:0 6px 8px 0;text-decoration:none;background:' +
@@ -81,7 +82,7 @@ function render(row) {
   el('approve').hidden=row.state==='approved';
   el('msg').textContent=(row.test?'Test only. Nothing will publish. ':'')+
     (row.state==='approved'?'Approved. Any change will cancel this approval.':row.state==='rejected'?'Rejected. Nothing will publish.':'Check the text and attachment before approving.')+
-    (!row.test && row.state!=='rejected'?' Review closes at 9:00 AM IST.':'');
+    (!row.test && row.state!=='rejected'?' Review closes at '+new Date(row.deadline).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST.':'');
 }
 async function request(action){
   if(busy)return;

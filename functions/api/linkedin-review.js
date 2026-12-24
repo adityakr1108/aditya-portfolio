@@ -15,7 +15,7 @@ function postType(row){
   return validType(type)?type:row.topic;
 }
 const expose = row => ({body:row.body, visual:row.visual, visual_mode:row.visual_mode, day:row.day, state:row.state,
-  topic:postType(row), test:!!row.test, version:row.version});
+  topic:postType(row), deadline:row.deadline, test:!!row.test, version:row.version});
 async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
@@ -113,22 +113,45 @@ async function review(env, input) {
 
 async function scheduler(env, data) {
   const db=env.REVIEW_DB, now=Date.now();
-  const day=new Date(now+19800000).toISOString().slice(0,10);
-  const deadline=Date.parse(day+'T09:00:00+05:30');
-  const topic=({1:'knowledge',4:'news'})[new Date(deadline).getUTCDay()]||'custom';
   const {action,member}=data;
+  const day=action==='published'?data.day:new Date(now+19800000).toISOString().slice(0,10);
   if(action==='health') {
     await db.prepare('SELECT id FROM reviews LIMIT 1').first();
     return reply({ready:!!(env.AI && env.RESEND_API_KEY?.trim())});
   }
   if(!/^[a-zA-Z0-9_-]{1,120}$/.test(member||'')) return fail('Missing profile');
   // A claimed post can always record its final status, even if the owner paused meanwhile.
-  const rec=['schedule','remind','submit'].includes(action)?
+  const rec=['schedule','timeline','remind','submit','claim'].includes(action)?
     await db.prepare('SELECT plan,revision FROM owner_schedules WHERE member=?').bind(member).first():null;
   const plan=rec?JSON.parse(rec.plan):null;
-  const rule=plan?.days[new Date(deadline).getUTCDay()];
+  if(action==='timeline'&&plan?.paused)return reply({events:[]});
+  // A saved post keeps its own approved deadline, even after the weekly plan changes.
+  const tomorrow=new Date(now+19800000+86400000).toISOString().slice(0,10);
+  const rows=['schedule','timeline','remind','submit','claim'].includes(action)?
+    (await db.prepare("SELECT day,deadline,state,token_hash LIKE 'studio-%' AS manual,json_extract(source,'$.reviewMinutes') AS minutes FROM reviews WHERE member=? AND test=0 AND day IN (?,?)")
+      .bind(member,day,tomorrow).all()).results:[];
+  function times(date){
+    const row=rows.find(r=>r.day===date);
+    const weekday=new Date(date+'T00:00:00Z').getUTCDay();
+    const topic=({1:'knowledge',4:'news'})[weekday]||'custom';
+    const start=Date.parse(date+'T00:00:00+05:30');
+    const deadline=row?.deadline??start+(plan?.publishMinutes??540)*60000;
+    const reviewAt=start+(row?.minutes??(row?480:(plan?.hour??8)*60+(plan?.minute??0)))*60000;
+    return {row,topic,deadline,reviewAt,rule:plan?.days[weekday]};
+  }
+  if(action==='timeline'){
+    const events=[];
+    for(const date of [day,tomorrow]){
+      const {row,topic,deadline,reviewAt,rule}=times(date);
+      if(row?!['pending','approved'].includes(row.state):plan?!rule:topic==='custom')continue;
+      if(!row||row.manual)events.push({kind:'prepare',at:reviewAt});
+      events.push({kind:'publish',at:deadline});
+    }
+    return reply({events});
+  }
+  const {deadline,reviewAt,topic,rule}=times(day);
   if(action==='schedule'){
-    return reply({paused:!!plan?.paused,configured:!!plan,revision:rec?.revision||'',
+    return reply({paused:!!plan?.paused,configured:!!plan,revision:rec?.revision||'',reviewAt,deadline,
       rule:rule&&!plan.paused?{...rule,notes:rule.context==='notes'?plan.notes:'',perspective:plan.perspective,
         style:plan.style,mode:plan.mode,prompt:typePrompt(rule.topic)}:null});
   }
@@ -146,7 +169,7 @@ async function scheduler(env, data) {
   if(data.day!==day) return fail('Wrong day');
   if(action==='remind') {
     if(plan?.paused)return reply({reserved:true,sent:false});
-    if(!topic || topic!==data.topic || now>=deadline || now<deadline-3600000)
+    if(!topic || topic!==data.topic || now>=deadline || now<reviewAt)
       return fail('Outside the review window',409);
     const row=await db.prepare('SELECT * FROM reviews WHERE day=? AND member=? AND test=0')
       .bind(day,member).first();
@@ -168,11 +191,11 @@ async function scheduler(env, data) {
   if(action==='submit') {
     const test=data.test===true;
     const id=(test?'test-':'draft-')+crypto.randomUUID();
-    if(!test && (data.test!==false || !topic || topic!==data.topic || now>=deadline || now<deadline-3600000))
+    if(!test && (data.test!==false || !topic || topic!==data.topic || now>=deadline || now<reviewAt))
       return fail('Outside the review window',409);
     if(!test&&rec&&(plan.paused||!rule||data.revision!==rec.revision))return fail('Schedule changed',409);
     const custom=!test&&!!rule;
-    const source=custom?{...data.source,postType:rule.topic}:data.source;
+    const source=custom?{...data.source,postType:rule.topic,reviewMinutes:(plan.hour??8)*60+(plan.minute??0)}:data.source;
     const ownNotes=custom&&rule.context==='notes';
     if((!custom&&!['news','knowledge'].includes(data.topic)) || !validText(data.body) ||
        !source?.title || !source.evidence || (ownNotes?source.url!==''||source.evidence!==plan.notes:
@@ -197,7 +220,7 @@ async function scheduler(env, data) {
   }
   if(!topic || data.topic!==topic) return fail('Wrong slot',409);
   if(action==='claim') {
-    if(now<deadline || now>=deadline+60000) return fail('Outside 09:00 IST',409);
+    if(now<deadline || now>=deadline+60000) return fail('Outside the publishing minute',409);
     const row=await db.prepare("UPDATE reviews SET state='claimed' WHERE day=? AND member=? AND test=0 AND state='approved' AND deadline=? AND (topic=? OR ?='custom') AND (visual IS NULL OR ?=1) AND NOT EXISTS (SELECT 1 FROM owner_schedules WHERE member=reviews.member AND json_extract(plan,'$.paused')=1) RETURNING body,version,visual")
       .bind(day,member,deadline,topic,topic,Number(data.withMedia===true)).first();
     return reply({approved:!!row, ...row});

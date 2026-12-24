@@ -41,6 +41,34 @@ function setup(t){
   return {service,call,env,act,token,email:()=>email,time:t=>{now=t}};
 }
 
+test('custom IST times drive draft, reminder, email, deadline and claim across UTC midnight',async t=>{
+  const x=setup(t),db=x.env.REVIEW_DB;
+  const plan={hour:0,minute:5,publishMinutes:47,mode:'none',days:[null,{topic:'knowledge',context:'library'}]};
+  const start=Date.parse(args.day+'T00:05:00+05:30'),end=Date.parse(args.day+'T00:47:00+05:30');
+  await db.prepare("INSERT INTO owner_schedules VALUES(?,?,'v1')").bind(args.member,JSON.stringify(plan)).run();
+  x.time(start-600000);
+  const timeline=await x.service({action:'timeline'});
+  assert.deepEqual(timeline.events,[{kind:'prepare',at:start},{kind:'publish',at:end}]);
+  x.time(start-1);
+  assert.equal((await x.service({action:'remind'})).code,409);
+  assert.equal((await x.service({...draft,revision:'v1'})).code,409);
+  x.time(start);
+  const schedule=await x.service({action:'schedule'});
+  assert.equal(schedule.reviewAt,start);
+  assert.equal(schedule.deadline,end);
+  assert.equal((await x.service({...draft,revision:'v1'})).sent,true);
+  assert.match(x.email().text,/12:47\sAM IST/);
+  assert.equal((await x.act('view')).row.deadline,end);
+  assert.equal((await x.act('approve',1)).row.state,'approved');
+  await db.prepare("UPDATE owner_schedules SET plan=?").bind(JSON.stringify({...plan,publishMinutes:1240})).run();
+  assert.deepEqual((await x.service({action:'timeline'})).events,[{kind:'publish',at:end}]);
+  x.time(end-1);
+  assert.equal((await x.service({action:'claim'})).code,409);
+  x.time(end);
+  assert.equal((await x.service({action:'claim'})).approved,true);
+  assert.equal((await x.service({action:'claim'})).approved,false);
+});
+
 test('private schedule enforces revisions, notes, attachment and a pause after approval',async t=>{
   const x=setup(t),db=x.env.REVIEW_DB;
   assert.equal((await x.service({action:'schedule'})).configured,false);

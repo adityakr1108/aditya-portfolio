@@ -176,6 +176,7 @@ async function scheduler(env, data) {
     const row=await db.prepare('SELECT * FROM reviews WHERE day=? AND member=? AND test=0')
       .bind(day,member).first();
     if(!row) return reply({reserved:false});
+    if(data.silent===true)return reply({reserved:true,sent:false});
     if(!row.token_hash.startsWith('studio-') || !['pending','approved'].includes(row.state))
       return reply({reserved:true,sent:false});
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -202,13 +203,14 @@ async function scheduler(env, data) {
     if((!custom&&!['news','knowledge'].includes(data.topic)) || !validText(data.body) ||
        !source?.title || !source.evidence || (ownNotes?source.url!==''||source.evidence!==plan.notes:
        !source.url?.startsWith('https://') || !data.body.endsWith('\n\nSource: '+source.url))) return fail('Invalid draft');
-    if(!env.RESEND_API_KEY?.trim()) return fail('Mail configuration missing',503);
+    const silent=!test&&data.silent===true;
+    if(!silent&&!env.RESEND_API_KEY?.trim()) return fail('Mail configuration missing',503);
     const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
     await db.prepare("DELETE FROM reviews WHERE test=1 AND deadline<?").bind(now).run();
     const row=await db.prepare("INSERT INTO reviews (id,day,topic,member,test,token_hash,deadline,source,body,visual_mode) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ?=1 OR COALESCE((SELECT revision FROM owner_schedules WHERE member=?),'')=? ON CONFLICT DO NOTHING RETURNING *")
       .bind(id,day,data.topic,member,Number(test),await digest(token),test?now+3600000:deadline,JSON.stringify(source),data.body,custom?plan.mode:'auto',Number(test),member,rec?.revision||'').first();
     if(!row) return fail('The date or source has already been used.',409);
-    try { await send(env,row,token); }
+    try { if(!silent)await send(env,row,token); }
     catch (err) {
       await db.prepare("DELETE FROM reviews WHERE id=? AND state='pending' AND version=1").bind(id).run();
       const diagnostic = /^Resend ([0-9]{3} [a-z_]+|(credentials|request|network) [A-Za-z ]+)$/.test(err.message)
@@ -218,7 +220,7 @@ async function scheduler(env, data) {
     }
     if(ownNotes)await db.prepare('INSERT OR IGNORE INTO used_topics(member,day,topic,title,url) VALUES(?,?,?,?,?)')
       .bind(member,day,rule.topic,source.title,'studio:'+source.title).run();
-    return reply({sent:true,test});
+    return reply({sent:!silent,saved:true,test});
   }
   if(!topic || data.topic!==topic) return fail('Wrong slot',409);
   if(action==='claim') {

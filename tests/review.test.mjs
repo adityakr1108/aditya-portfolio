@@ -102,6 +102,16 @@ test('Studio slots receive one reminder without replacing the saved copy',async 
   assert.equal((await x.service(draft)).code,409);
 });
 
+test('Cloudflare publishing saves live drafts without sending an early email',async t=>{
+  const x=setup(t);
+  const result=await x.service({...draft,silent:true});
+  assert.equal(result.saved,true);
+  assert.equal(result.sent,false);
+  assert.equal(x.email(),undefined);
+  assert.equal((await x.service({action:'remind',silent:true})).reserved,true);
+  assert.equal(x.email(),undefined);
+});
+
 test('only an authenticated scheduler sends email, GET and view never approve',async t=>{
   const x=setup(t);
   assert.equal((await x.call(draft)).code,403);

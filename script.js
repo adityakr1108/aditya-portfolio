@@ -242,7 +242,7 @@ topics.forEach((button, index) => {
 function animateExpertise(mobile = false) {
   const track = spotlight.parentElement;
   const playhead = { step: Math.max(0, topics.findIndex(button => button.getAttribute('aria-pressed') === 'true')) };
-  const focusWithin = () => spotlight.querySelector(mobile ? '.focus-copy:focus-within, .expertise-card:focus-visible' : '.focus-copy:focus-within');
+  const focusWithin = () => !mobile && spotlight.querySelector('.focus-copy:focus-within');
   let dimensions;
   function render() {
     const step = playhead.step;
@@ -281,23 +281,18 @@ function animateExpertise(mobile = false) {
     manual = gsap.to(playhead, { step: index, duration: mobile ? .5 : .82, ease: 'power2.inOut', onUpdate: render });
   };
   const pinOffset = () => track.offsetHeight > spotlight.offsetHeight + 48 ? spotlight.offsetHeight / 2 + 24 : 0;
-  const mobilePinned = () => getComputedStyle(spotlight).position === 'sticky';
-  const mobilePinTop = () => parseFloat(getComputedStyle(spotlight).top);
   ScrollTrigger.create({
     trigger: track,
-    start: () => mobile
-      ? (mobilePinned() ? 'top ' + (mobilePinTop() - parseFloat(getComputedStyle(track).paddingTop)) + 'px' : 'top 65%')
-      : 'top center-=' + pinOffset(),
-    end: () => mobile
-      ? (mobilePinned() ? 'bottom ' + (spotlight.offsetHeight + mobilePinTop()) + 'px' : 'top 5%')
-      : 'bottom center+=' + pinOffset(),
+    pin: mobile,
+    start: () => mobile ? 'top top' : 'top center-=' + pinOffset(),
+    end: () => mobile ? '+=' + Math.round(Math.max(640, track.offsetHeight * 1.25)) : 'bottom center+=' + pinOffset(),
     onUpdate({ progress }) {
       if (focusWithin()) return;
       manual?.kill();
       if (mobile) {
-        // Complete both turns early so the final cards stay face-on while leaving the section.
-        const pipeline = gsap.utils.clamp(0, 1, (progress - .08) / .18);
-        const web = gsap.utils.clamp(0, 1, (progress - .32) / .2);
+        // Give each specialty time to read, including Interactive Web before unpinning.
+        const pipeline = gsap.utils.clamp(0, 1, (progress - .15) / .16);
+        const web = gsap.utils.clamp(0, 1, (progress - .49) / .16);
         playhead.step = pipeline + web;
         render();
         return;

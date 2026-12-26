@@ -822,6 +822,13 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .tile strong { font-size: 6vw }
   .seal { width: 108px }
   .status-line { font-size: .65rem; padding-top: .75rem }
+  .moving .expertise-track {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding-bottom: 1rem;
+    background: var(--bg);
+  }
   .spotlight { height: auto; padding-top: 1.2rem; place-content: start; gap: .65rem }
   .disciplines button { font-size: clamp(1.35rem, 6vw, 2.6rem); min-height: 44px }
   .disciplines { padding: 0 }
@@ -876,9 +883,14 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .footer-links { grid-template-columns: 1fr 1fr; row-gap: 1rem }
   .socials { grid-column: 1 / -1; grid-row: 1; justify-content: center; gap: 1.7rem }
 }
-@media (max-width: 760px) and (min-height: 720px) {
-  .moving .expertise-track::after { content: ""; display: block; height: 80svh }
-  .moving .spotlight { position: sticky; top: 76px }
+@media (max-width: 760px) and (max-height: 660px) {
+  .spotlight .floating .expertise-card { min-height: clamp(100px, 22svh, 140px) }
+}
+@media (min-width: 520px) and (max-width: 760px) and (max-height: 520px) {
+  .disciplines { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem }
+  .disciplines button { font-size: clamp(.85rem, 2.8vw, 1.2rem) }
+  .floating { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .focus-copy { min-height: 3rem }
 }
 @media (max-width: 460px) {
   .header { height: 68px }

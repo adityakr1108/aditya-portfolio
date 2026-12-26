@@ -17,7 +17,7 @@
   touch-action: pan-y;
   cursor: ew-resize;
 }
-.page-progress::before, .page-progress::after, .chapter-ticks, .chapter-preview {
+.page-progress::before, .page-progress::after, .chapter-preview {
   position: absolute;
   pointer-events: none;
 }
@@ -25,23 +25,26 @@
   content: "";
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent) var(--position), #353331 var(--position));
+  background:
+    linear-gradient(90deg, #e74723, var(--accent) 65%, #ff9561 96%, #ffe1a7) left / var(--position) 100% no-repeat,
+    #353331;
 }
 .page-progress::after {
   content: "";
-  top: 0;
-  left: clamp(6px, var(--position), 100% - 6px);
-  translate: -50% -30%;
+  top: 2px;
+  left: clamp(5px, var(--position), 100% - 5px);
+  translate: -50% -35%;
   width: 9px;
   height: 9px;
-  background: #ffd6ad;
-  border: 2px solid var(--accent);
+  background: #fff2ce;
   border-radius: 50%;
-  box-shadow: 0 0 12px #ff572e99;
+  box-shadow: 0 0 0 2px #ff703d, 0 0 12px #ff572ebf, -12px 0 20px 3px #ff572e4d;
 }
-.chapter-ticks { inset: 0; overflow: hidden }
-.chapter-ticks i { position: absolute; width: 2px; height: 7px; background: #bbb5b0; border-inline: 1px solid #101010; box-sizing: content-box }
-.chapter-ticks i:first-child { display: none }
+.moving .page-progress::after { transition: scale .22s var(--ease), box-shadow .22s }
+.page-progress:is(:active,:has(:focus-visible))::after {
+  scale: 1.35;
+  box-shadow: 0 0 0 2px #ff703d, 0 0 0 5px #ff7b4233, 0 0 15px #ff572ebf;
+}
 .chapter-preview {
   top: 1.4rem;
   width: 10.75rem;
@@ -152,7 +155,7 @@
 /* A flow can live in a case study, the work section or a timeline entry. */
 flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .explorer > flow-diagram { margin-top: clamp(2rem,3.8vw,4rem) }
-.flow-head, .flow-controls, .flow-choices, .flow-inspector, .viewer-controls, .zoom-tools {
+.flow-head, .flow-controls, .flow-choices, .viewer-controls, .zoom-tools {
   display: flex;
   align-items: center;
   gap: .5rem;
@@ -284,39 +287,52 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .wire-trail { display: none; stroke-width: 2.5; stroke-dasharray: .3 1 }
 .moving flow-diagram.tracing .next-wire .wire-trail { display: inline }
 .flow-inspector {
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  padding: clamp(1.05rem,2cqw,1.95rem) 3%;
-  background: #1b1b1b;
-  gap: 2rem;
-}
-.step-readout { display: flex; align-items: baseline; gap: clamp(.8rem,2cqw,2rem); min-height: 5rem }
-.step-index { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums }
-.step-readout strong { font-size: clamp(1rem,1.45cqw,1.35rem); font-weight: 570; letter-spacing: -.02em }
-.step-readout p { margin-top: .25rem; color: #c0c0c0; font-size: clamp(.9rem,1.15cqw,1.06rem); max-width: 78ch; text-wrap: pretty }
-.payload-readout {
-  --payload-accent: #ffab90;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: repeat(2,minmax(0,1fr));
   align-items: center;
-  gap: clamp(.75rem, 3cqw, 2rem);
-  padding: clamp(.8rem, 2cqw, 1.5rem) 3%;
+  gap: clamp(1.2rem, 4cqw, 4rem);
+  padding: clamp(1rem, 2.25cqw, 2rem) 3%;
   border-top: 1px solid var(--line);
-  background: #151515;
+  background: #191919;
 }
-.payload-readout[data-kind="file"] { --payload-accent: #ffd08c }
-.payload-readout[data-kind="database"] { --payload-accent: #a4d6ba }
-.payload-readout[data-kind="exchange"] { --payload-accent: #b5caff }
-.payload-readout[hidden] { display: none }
-.payload-readout:has(+ .payload-readout:not([hidden])) { --payload-accent: #ffab90 }
-.payload-readout + .payload-readout { --payload-accent: #80dace }
-.payload-route { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .65rem; padding: .6rem .75rem; border: 1px solid #353230; border-radius: .65rem; background: #1c1b1b }
-.payload-end { display: grid; gap: .18rem; overflow-wrap: anywhere }
-.payload-end:last-child { text-align: right }
-.payload-end strong { font-size: .9rem; font-weight: 550; line-height: 1.25 }
-.payload-end small, .payload-heading small { color: var(--muted); font-size: .7rem }
-.payload-direction { align-self: center; color: var(--payload-accent) }
-.payload-card { min-width: 0; border: 1px solid #414141; border-inline-start: 3px solid var(--payload-accent); border-radius: .65rem; background: #202020 }
+.step-index { display: flex; align-items: center; gap: .55rem; color: #ff926e; letter-spacing: .085em; font-variant-numeric: tabular-nums }
+.step-index::before { content: ""; width: 1.45rem; height: 2px; border-radius: 2px; background: var(--accent) }
+.step-readout strong {
+  display: block;
+  font-size: clamp(1.12rem, 1.8cqw, 1.6rem);
+  font-weight: 560;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  margin: .5rem 0;
+}
+.step-copy { display: grid; gap: .45rem }
+.step-copy p { color: #c6c4c1; font-size: clamp(.9rem,1.17cqw,1.04rem); max-width: 60ch; text-wrap: pretty }
+.step-copy p:not(:only-child) { display: flex; gap: .65rem }
+.step-copy p:not(:only-child)::before {
+  content: "";
+  margin-top: .55em;
+  flex: none;
+  width: .42em;
+  height: .42em;
+  border-radius: 50%;
+  background: #ff936d;
+}
+.step-copy p:nth-child(2)::before { background: #80dace }
+.step-samples { display: grid; gap: .65rem }
+.payload-card {
+  --payload-accent: #ffab90;
+  min-width: 0;
+  border: 1px solid #393939;
+  border-inline-start: 3px solid var(--payload-accent);
+  border-radius: .65rem;
+  background: #202020;
+}
+.payload-card[data-kind="file"] { --payload-accent: #ffd08c }
+.payload-card[data-kind="database"] { --payload-accent: #a4d6ba }
+.payload-card[data-kind="exchange"] { --payload-accent: #b5caff }
+.payload-card:has(+ .payload-card:not([hidden])) { --payload-accent: #ffab90 }
+.payload-card + .payload-card { --payload-accent: #80dace }
+.payload-heading small { color: var(--muted); font-size: .7rem }
 .payload-heading { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding: .5rem .7rem; border-bottom: 1px solid #393939 }
 .payload-heading b { font-size: .92rem; color: var(--payload-accent); line-height: 1.25 }
 .payload-heading small { margin-inline-start: auto }
@@ -348,15 +364,13 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .node { flex-direction: column; text-align: center }
   .node-icon { width: 2rem }
   .flow-inspector { gap: .95rem }
-  .step-readout { min-height: 6.4rem }
 }
 @container (max-width: 710px) {
   .flow-head { gap: .7rem; margin-bottom: .8rem }
   .flow-choices { gap: .25rem }
   #pocketful .flow-choices { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
   .flow-choices button { min-height: 44px; padding: .5rem .75rem; white-space: normal; line-height: 1.25 }
-  .flow-inspector { flex-direction: column; align-items: stretch; padding: 1rem }
-  .payload-readout { grid-template-columns: 1fr; padding: .85rem }
+  .flow-inspector { grid-template-columns: minmax(0,1fr); padding: 1rem }
   .flow-controls { gap: .35rem }
   .flow-controls .trace { width: 90px }
   .flow-controls label:not([hidden]) { font-size: .78rem; gap: .35rem }
@@ -367,8 +381,6 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .flow-stage:has(> :nth-child(2)) .node { flex: 1 1 0; gap: .35rem; padding-inline: .55rem }
   .node-icon { width: 2rem }
   .node strong { font-size: .9rem }
-  .step-readout { display: block; min-height: 7.7rem }
-  .step-index { float: right; padding: .3rem 0 .1rem .5rem }
 }
 @container (max-width: 345px) {
   .payload-fields div { grid-template-columns: minmax(0,.65fr) minmax(0,1.35fr) }

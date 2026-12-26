@@ -466,11 +466,9 @@
   const meter = document.querySelector('.page-progress');
   const slider = meter.querySelector('input');
   const preview = meter.querySelector('.chapter-preview');
-  const ticks = meter.querySelector('.chapter-ticks');
   const chapters = [...document.querySelectorAll('#menu nav a')].map(link => ({
     target: document.querySelector(link.hash),
-    title: link.querySelector('.roll-inner').dataset.title,
-    tick: ticks.appendChild(document.createElement('i'))
+    title: link.querySelector('.roll-inner').dataset.title
   }));
   let distance = 0;
   let hovering = false;
@@ -494,7 +492,6 @@
     for (const chapter of chapters) {
       const y = chapter.target.getBoundingClientRect().top + scrollY;
       chapter.start = Math.min(1, Math.max(0, y / (distance || 1)));
-      chapter.tick.style.left = chapter.start * 100 + '%';
     }
     measureProgress();
   }

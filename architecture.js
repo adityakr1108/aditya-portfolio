@@ -1,139 +1,150 @@
 // Each column is one step. A nested array offers alternate components at that step.
 (() => {
-  const node = (icon, title, note, description) => ({ icon, title, note, description });
-  const storefronts = [
-    node('react', 'Storefront', 'React', 'Shoppers can browse the catalog and add products to their cart from a conventional product grid.'),
-    node('threedotjs', '3D mall', 'Three.js', 'The walkable mall uses the same product IDs, account and basket as the storefront. Switching views keeps the cart intact.')
+  const node = (icon, title, note, action, description) => ({ icon, title, note, action, description });
+  const checkoutViews = [
+    node('react', 'Storefront', 'React', 'Check out the shared cart', 'The storefront sends the cart and delivery PIN to the Pages Function.'),
+    node('threedotjs', '3D mall', 'Three.js', 'Check out the shared cart', 'The 3D mall sends the same basket, even if the shopper switched views.')
   ];
-  const garden = node('threedotjs', 'Garden trail', 'React + Three.js', 'A guest can choose any of four trails. Each trail has ten narrated stops and an illustrated plant gallery.');
-  const quiz = node('react', 'Quiz', 'React', 'A signed-in learner completes a quiz for one garden. Keeping results separate lets them return to the same trail later.');
-  const reports = node('layers', 'ETL pipelines', 'Daily + hourly', 'The executive report refreshes daily. Other dashboards update hourly, so I checked delays against the schedule for each dataset.');
+  const garden = node('threedotjs', 'Garden trail', 'React + Three.js', 'Open a garden trail', 'The trail asks FastAPI for the plants in the chosen garden. Visitors can explore without signing in.');
+  const quiz = node('react', 'Quiz', 'React', 'Submit a quiz', 'The quiz sends the learner’s answers and garden name to FastAPI.');
   const flows = {
     market: {
       'Checkout': [
-        storefronts,
-        node('cloud', 'Pages Function', 'Cloudflare', 'I forward requests through the storefront domain so the browser can keep session cookies on the same origin.'),
-        node('go', 'Go API', 'Render', 'Checkout checks the latest prices and available stock. The longest matching PIN-code prefix sets the delivery fee and estimate.'),
-        node('postgresql', 'PostgreSQL', 'Supabase', 'Both storefronts write to the same order records. The staff dashboard uses those records to manage orders and payment status.')
+        checkoutViews,
+        node('cloud', 'Pages Function', 'Cloudflare', 'Keep the session on the storefront', 'The Pages Function forwards the cart to the Go API so the browser can keep its session cookie on the storefront domain.'),
+        node('go', 'Go API', 'Render', 'Check the order before saving', 'Go checks stock and prices, uses the delivery PIN to calculate shipping, then writes the order to PostgreSQL.'),
+        node('postgresql', 'PostgreSQL', 'Supabase', 'Track payment status', 'Both shopping views share one order record. Staff can now track the order and update its payment status.')
       ],
       'Catalog': [
-        storefronts,
-        node('cloud', 'Edge cache', 'Cloudflare', 'The edge can serve a recent catalog for up to 60 seconds. When it expires, the Pages Function checks for a newer revision.'),
-        [node('redis', 'Snapshot', 'Redis', 'I keep the last successful snapshot available for browsing while the origin refreshes or the API is unavailable.'),
-         node('go', 'Live catalog', 'Go fallback', 'If the snapshot is missing or Redis is unavailable, the function requests the live catalog from the Go API.')],
-        node('screen', 'Product view', 'Shared catalog', 'The product grid and 3D shelves use the same catalog. The order API checks price and inventory again at checkout.')
+        [
+          node('react', 'Storefront', 'React', 'Open the catalog', 'The storefront asks Cloudflare’s edge cache for products to fill the shopping grid.'),
+          node('threedotjs', '3D mall', 'Three.js', 'Open the catalog', 'The 3D mall asks the same edge cache for products to place on its shelves.')
+        ],
+        node('cloud', 'Edge cache', 'Cloudflare', 'Refresh an expired catalog', [
+          'After 60 seconds, the edge can check Redis for a saved copy of the catalog.',
+          'If the snapshot is missing or Redis is unavailable, the Pages Function asks the Go API for the live catalog.'
+        ]),
+        [node('redis', 'Snapshot', 'Redis', 'Load the product list', 'Redis returns the last saved products so shoppers can browse while the origin refreshes.'),
+         node('go', 'Live catalog', 'Go fallback', 'Load the product list', 'The Go API returns live product records when the saved copy is unavailable.')],
+        node('screen', 'Product view', 'Shared catalog', 'Display the catalog', 'The product grid and the 3D shelves now show the same items. Checkout checks prices and stock again.')
       ]
     },
     botanists: {
       'Garden catalog': [
         garden,
-        node('fastapi', 'FastAPI', 'Public catalog', 'A public endpoint serves the plant catalog so a visitor can explore without creating an account.'),
-        [node('redis', 'Redis', 'Cache hit', 'Popular catalog reads come from Redis, saving a database round trip on repeat visits.'),
-         node('postgresql', 'PostgreSQL', 'Fallback', 'FastAPI can read directly from PostgreSQL when cached data is unavailable. A cache outage does not close the gardens.')],
-        node('cube', 'Plant stop', 'Models + audio', 'The trail combines the plant description with its 3D model and narration. Media assets can load from Supabase Storage.')
+        node('fastapi', 'FastAPI', 'Public catalog', 'Find the plant list', [
+          'FastAPI looks for this garden’s plants in Redis first.',
+          'If the cache can’t supply the list, FastAPI queries PostgreSQL.'
+        ]),
+        [node('redis', 'Redis', 'Cache hit', 'Prepare the plant stop', 'A cache hit gives the trail its plant details without a database read.'),
+         node('postgresql', 'PostgreSQL', 'Fallback', 'Prepare the plant stop', 'On a cache miss, the database supplies the plant records the trail needs.')],
+        node('cube', 'Plant stop', 'Models + audio', 'Explore the plant', 'The trail combines the description with a 3D model and narration. For Tulsi, it loads the matching model and audio files.')
       ],
       'Quiz progress': [
         quiz,
-        node('fastapi', 'FastAPI', 'Account + attempt', 'The API associates an attempt with the signed-in learner and the garden they explored.'),
-        node('postgresql', 'PostgreSQL', 'Saved progress', 'The database stores quiz attempts alongside the account so progress survives a new session.'),
-        node('mail', 'Results', 'Resend', 'The app can send quiz results by email, giving learners a record of the garden they completed.')
+        node('fastapi', 'FastAPI', 'Account + attempt', 'Save the attempt', 'FastAPI links the answers to the signed-in learner and garden, then saves the attempt in PostgreSQL.'),
+        node('postgresql', 'PostgreSQL', 'Saved progress', 'Prepare the results email', 'The app reads the saved score and garden name to create the learner’s email summary.'),
+        node('mail', 'Results', 'Resend', 'Deliver the score', 'Resend emails the result. The learner can return to the same garden later and still see their progress.')
       ]
     },
     farm: {
       'Growth forecast': [
-        node('controls', 'Conditions', '10+ inputs', 'Choose a crop and vary inputs such as temperature, humidity, pH, carbon dioxide and nutrient levels.'),
-        node('compute', 'Simulation', '10 crop types', 'The growth model uses the chosen crop and environmental settings to estimate growth. The results are estimates for comparing scenarios.'),
-        node('chart', 'Comparison', 'Recharts', 'Side-by-side charts make it easier to see how a change in the setup affects the projected performance of different crops.'),
-        node('calendar', 'ROI planner', 'Five years', 'The planner estimates break-even timing and projects profit over five years so growers can compare plans before buying equipment.')
+        node('controls', 'Conditions', '10+ inputs', 'Set up a growing scenario', 'The grower chooses a crop and sends conditions like temperature and humidity to the simulation.'),
+        node('compute', 'Simulation', '10 crop types', 'Estimate daily growth', 'The model uses the crop and growing conditions to project growth for each day.'),
+        node('chart', 'Comparison', 'Recharts', 'Compare growing conditions', 'The charts show how the estimated harvest changes between setups. The planner uses these estimates to compare costs and returns.'),
+        node('calendar', 'ROI planner', 'Five years', 'Estimate the break-even point', 'The grower can compare five years of projected profit before deciding which equipment to buy.')
       ],
       'Daily schedule': [
-        node('react', 'Farm plan', 'React', 'The grower chooses a setup and requests a daily task schedule for the farm.'),
-        node('cloud', 'Edge Function', 'Supabase', 'I connected the planning interface to the model through a Supabase Edge Function.'),
-        node('compute', 'Gemini', 'Task suggestions', 'The model suggests daily tasks and growing tips for the selected setup. These are suggestions for the grower to review.'),
-        node('calendar', 'Calendar', 'ICS export', 'The generated task list can be exported as an ICS file so the grower can use it in a calendar app.')
+        node('react', 'Farm plan', 'React', 'Describe the farm', 'The grower selects a crop and setup. The app sends those choices to a Supabase Edge Function.'),
+        node('cloud', 'Edge Function', 'Supabase', 'Ask for a care plan', 'The function gives Gemini the farm settings and asks for daily tasks suited to that setup.'),
+        node('compute', 'Gemini', 'Task suggestions', 'Review suggested tasks', 'Gemini suggests tasks for the grower to review, such as checking the nutrient solution in an indoor rack.'),
+        node('calendar', 'Calendar', 'ICS export', 'Add tasks to a calendar', 'The grower can export the schedule as an ICS file and open it in a calendar app.')
       ]
     },
     studio: {
       'Member publishing': [
-        node('calendar', 'Calendar', 'Private drafts', 'A member chooses a date, a post type and an audience. The date helps them plan. Only the writer can start publication.'),
-        node('compute', 'AI writer', 'Workers AI', 'The writer can start with their own text or ask GPT-OSS 120B to draft a post from their notes and perspective.'),
-        node('screen', 'Preview', 'Canvas', 'I render the cover or diagram in the browser. The review screen shows the text and graphic together before the writer selects Publish now.'),
-        node('exchange', 'LinkedIn API', 'Publish now', 'The Worker checks the session and draft version in D1. It sends the reviewed text and optional graphic to the signed-in member’s profile.')
+        node('calendar', 'Calendar', 'Private drafts', 'Set the writing brief', 'The member chooses a date, post type and audience. The writer uses those choices alongside the member’s notes.'),
+        node('compute', 'AI writer', 'Workers AI', 'Draft the post', 'The writer turns the notes into a draft and suggests a graphic. The browser builds a preview from both.'),
+        node('screen', 'Preview', 'Canvas', 'Review before publishing', 'The member checks the words and image. When they choose Publish now, Studio verifies the session and draft version.'),
+        node('exchange', 'LinkedIn API', 'Publish now', 'Publish to the right profile', 'The Worker sends the reviewed text and optional image to LinkedIn using the signed-in member’s connection.')
       ],
       'Member access': [
-        node('mail', 'Invitation', 'Single use', 'I create a private link that expires after 24 hours. The first new account to complete sign-in uses the invitation.'),
-        node('exchange', 'LinkedIn', 'OAuth 2.0', 'LinkedIn confirms the member’s identity and grants publishing permission. Studio keeps the access token in an encrypted session.'),
-        node('database', 'Cloudflare D1', 'Per member', 'The Worker uses the signed-in identity to scope reads and writes. Two members can save different drafts on the same date.'),
-        node('controls', 'Access control', 'Owner only', 'I can revoke access across all sessions and restore it later. Removing a workspace deletes its drafts and leaves existing LinkedIn posts intact.')
+        node('mail', 'Invitation', 'Single use', 'Accept an invitation', 'A new member opens a single-use link and signs in with LinkedIn. The invitation expires after 24 hours.'),
+        node('exchange', 'LinkedIn', 'OAuth 2.0', 'Connect the profile', 'LinkedIn confirms the member’s identity and permissions. Studio links the profile to a private workspace.'),
+        node('database', 'Cloudflare D1', 'Per member', 'Keep drafts separate', 'Studio uses the member’s identity to load only their workspace and check whether access is still active.'),
+        node('controls', 'Access control', 'Owner only', 'Manage workspace access', 'The owner can revoke access across sessions. Removing a workspace leaves posts already on LinkedIn intact.')
       ],
       'My schedule': [
-        node('calendar', 'Draft job', 'GitHub Actions', 'My own workflow prepares an engineering lesson on Mondays and a technology news post on Thursdays. I can also plan other dates in Studio.'),
-        node('mail', 'Email review', 'Resend', 'I receive a private review link and can edit, regenerate, reject or approve the draft.'),
-        node('database', 'Approval', 'Cloudflare D1', 'An edit clears the earlier approval. The publishing job can claim only the approved version for the scheduled date.'),
-        node('exchange', 'Publication', '9 AM IST', 'The scheduled job sends the approved post to my LinkedIn profile. If I have not approved it by the deadline, the job skips it.')
+        node('calendar', 'Draft job', 'GitHub Actions', 'Prepare a draft', 'The scheduled job creates the day’s draft and emails me a private link to review it.'),
+        node('mail', 'Email review', 'Resend', 'Review the draft', 'I can edit, regenerate, reject or approve the draft. Studio records my decision for that version.'),
+        node('database', 'Approval', 'Cloudflare D1', 'Check the approved version', 'An edit clears approval. At publish time the job can claim only the exact version I approved.'),
+        node('exchange', 'Publication', '9 AM IST', 'Publish or skip', 'At the scheduled time, the job sends the approved post to LinkedIn. Without approval it skips publication.')
       ]
     },
     pocketful: {
       'Redemptions': [
-        node('calendar', 'Scheduled job', 'Go', 'Two runs can overlap when a job is retried. I also added a negative-balance check before processing redemptions.'),
-        node('redis', 'Redis lock', 'Concurrency', 'A lock prevents competing jobs from generating the same redemption file at the same time.'),
-        node('go', 'Generate file', 'Duplicate check + export', 'The Go job checks the database for an existing file, then generates the export if it is still needed. This covers retries that start after the previous run releases the lock.'),
-        node('mail', 'File delivery', 'Scheduled email', 'The job generates the early pay-in file and schedules its delivery. The lock and database check protect different parts of that process.')
+        node('calendar', 'Scheduled job', 'Go', 'Prevent overlapping runs', 'Before preparing a redemption file, the Go job asks Redis for a lock so a retry can’t start a second export.'),
+        node('redis', 'Redis lock', 'Concurrency', 'Allow one job to continue', 'Redis grants the lock to one run. That job can now check whether an earlier run already created the file.'),
+        node('go', 'Generate file', 'Duplicate check + export', 'Build the delivery file', 'The job checks for an existing export. If none exists, it creates the early pay-in CSV and schedules email delivery.'),
+        node('mail', 'File delivery', 'Scheduled email', 'Send the file once', 'The email carries the CSV attachment. The lock covers overlapping jobs and the file check catches later retries.')
       ],
       'Worker pool': [
-        node('layers', 'Securities', 'Reference data', 'A background job enriches securities reference records. I added retries for missed jobs.'),
-        node('go', 'Go workers', 'Pool of 50', 'A bounded worker pool limits concurrent work while the job processes many records.'),
-        node('redis', 'Redis', 'Parallel reads', 'Workers fetch the reference values concurrently so independent lookups can run in parallel.'),
-        node('postgresql', 'PostgreSQL', 'Bulk upserts', 'Batched upserts insert new records and update existing ones without a separate write for every record.')
+        node('layers', 'Securities', 'Reference data', 'Distribute the records', 'A background job sends securities that need reference values to a pool of Go workers.'),
+        node('go', 'Go workers', 'Pool of 50', 'Run lookups in parallel', 'Up to 50 workers look up independent records in Redis, limiting how much work runs at once.'),
+        node('redis', 'Redis', 'Parallel reads', 'Group the results', 'Workers combine the reference values with each security and send the updated records to PostgreSQL in batches.'),
+        node('postgresql', 'PostgreSQL', 'Bulk upserts', 'Save the batch', 'PostgreSQL inserts new securities and updates existing ones without a separate write for every record.')
       ],
       'UPI AutoPay': [
-        node('calendar', 'Recurring order', 'Up to 600 payments', 'I expanded support from 60 to 600 installments for recurring mutual fund investments.'),
-        node('postgresql', 'Mandate lookup', 'PostgreSQL', 'I moved recurring-order mandate lookups to PostgreSQL so the order service can retrieve the linked mandate.'),
-        node('go', 'Validation', 'Go service', 'The payment flow validates the mandate status and chosen payment mode before proceeding.'),
-        node('exchange', 'BSE Star MF', 'UPI AutoPay', 'I integrated mandate linking and UPI AutoPay for mutual fund orders and added latency tracking for BSE API calls.')
+        node('calendar', 'Recurring order', 'Up to 600 payments', 'Find the linked mandate', 'The recurring order uses its mandate ID to look up the investor’s payment authorization in PostgreSQL.'),
+        node('postgresql', 'Mandate lookup', 'PostgreSQL', 'Read the payment details', 'The lookup returns the mandate’s status and payment mode to the Go service.'),
+        node('go', 'Validation', 'Go service', 'Validate the payment', 'Go checks that the mandate is active and the payment mode matches before sending the request to BSE Star MF.'),
+        node('exchange', 'BSE Star MF', 'UPI AutoPay', 'Register AutoPay', 'BSE Star MF receives the validated order and linked mandate for recurring UPI payments.')
       ],
       'Statements': [
-        node('screen', 'QR consent', 'Investor', 'The investor gives consent through a QR-based flow before the service retrieves portfolio statements.'),
-        node('exchange', 'MFCentral', 'Statement request', 'The integration requests the statement after consent. Completion can take longer than the original web request.'),
-        node('go', 'Polling workers', 'Background jobs', 'I parallelized the polling workers so independent requests can progress while the provider prepares each statement.'),
-        node('file', 'Statement', 'API response', 'The service retrieves the completed statement. I documented the API in Swagger for teams integrating the flow.')
+        node('screen', 'QR consent', 'Investor', 'Collect consent', 'The investor gives consent through a QR code. The service can then request a portfolio statement from MFCentral.'),
+        node('exchange', 'MFCentral', 'Statement request', 'Track the request', 'MFCentral can take time to prepare a statement. The request reference lets a worker check back later.'),
+        node('go', 'Polling workers', 'Background jobs', 'Check for completion', 'Go workers check pending references in parallel so one slow statement doesn’t hold up the others.'),
+        node('file', 'Statement', 'API response', 'Return the statement', 'Once the provider marks the request ready, the service retrieves the completed statement for the investor.')
       ],
       'eSign': [
-        node('file', 'Account change', 'Investor request', 'Changes to bank details, nominees, contact details or trading segments can require a fresh signature. I also added signing for account freezes and closures.'),
-        node('controls', 'Provider choice', 'Feature flags', 'I made provider selection configurable so we could roll out a second signing service to individual account workflows.'),
+        node('file', 'Account change', 'Investor request', 'Identify the document', 'An account change, such as a new nominee, creates a document for the investor to sign.'),
+        node('controls', 'Provider choice', 'Feature flags', 'Choose a signing provider', [
+          'A feature flag can route this document to Signzy for signing.',
+          'Digio is an alternative when the workflow calls for it or the first provider fails.'
+        ]),
         [
-          node('exchange', 'Signzy', 'eSign provider', 'Signzy prepares the signature request. If a provider fails, the service can hand the request to the alternative provider.'),
-          node('exchange', 'Digio', 'eSign provider', 'I kept Digio available alongside Signzy for fallback. I also fixed a case where partner requests reused a document ID.')
+          node('exchange', 'Signzy', 'eSign provider', 'Report the signing result', 'Signzy sends the document reference and signing status to the webhook.'),
+          node('exchange', 'Digio', 'eSign provider', 'Report the signing result', 'Digio reports the signing result to the same webhook so the account service can handle either provider.')
         ],
-        node('go', 'Webhook', 'Signature status', 'The signing provider reports the outcome through a webhook. I connected that callback to the account change service so it can update the request.')
+        node('go', 'Webhook', 'Signature status', 'Update the account request', 'The service matches the callback to the document and updates the account change with its signing status.')
       ],
       'Face match': [
-        node('file', 'Document', 'KYC upload', 'A new identity document needs a fresh verification request. I updated the upload flow to clear stale authorization data.'),
-        node('database', 'MongoDB', 'File reference', 'Storing an expiring URL can leave a later review with a broken link. I kept the document location available for future checks.'),
-        node('cloud', 'Amazon S3', 'Temporary link', 'I generate a presigned URL when the service needs the image, so a later request can get a fresh link.'),
-        node('exchange', 'HyperVerge', 'Face match', 'The service passes the temporary image link to HyperVerge for the face comparison.')
+        node('file', 'Document', 'KYC upload', 'Record the new upload', 'Uploading a replacement identity document clears the old authorization and saves the new file reference in MongoDB.'),
+        node('database', 'MongoDB', 'File reference', 'Locate the stored image', 'The service reads the stored S3 location so a later review can still find the file after an earlier link expires.'),
+        node('cloud', 'Amazon S3', 'Temporary link', 'Create a temporary link', 'The service signs a short-lived S3 link and passes it to HyperVerge for this verification.'),
+        node('exchange', 'HyperVerge', 'Face match', 'Compare the faces', 'HyperVerge uses the temporary link to retrieve the identity image for comparison.')
       ]
     },
     maq: {
       'Monitoring': [
-        reports,
-        node('database', '75+ datasets', 'Executive + Clarity', 'I brought the health checks for active reporting datasets together so on-call engineers could compare issues across reports.'),
-        node('compute', 'Kusto queries', 'KQL', 'The checks compare freshness, record counts and schema. A report can be current and still have the wrong number of rows.'),
-        node('chart', 'Dashboard', 'On-call review', 'A shared view helps engineers locate recurring delays. I adjusted pipeline schedules to improve report timeliness.')
+        node('layers', 'ETL pipelines', 'Daily + hourly', 'Collect refresh times', 'Each pipeline reports when it last finished. The monitoring job groups the results for daily and hourly dashboards.'),
+        node('database', '75+ datasets', 'Executive + Clarity', 'Check each dataset', 'The monitoring job brings together more than 75 datasets so Kusto can check freshness, row counts and schema.'),
+        node('compute', 'Kusto queries', 'KQL', 'Flag issues separately', 'Kusto can flag a late refresh even if row counts and columns look right. The dashboard receives each result separately.'),
+        node('chart', 'Dashboard', 'On-call review', 'Find recurring delays', 'The dashboard helps on-call engineers spot repeated delays and decide which pipeline schedules need attention.')
       ],
       'Alerts': [
-        reports,
-        node('python', 'Python', 'Pipeline checks', 'I built a tool that monitors pipeline data and alerts the on-call team when a problem needs attention.'),
-        node('bell', 'Notifications', 'Slack, phone, email', 'I connected alerts to the channels engineers already use so they could respond promptly.'),
-        node('controls', 'Triage', 'On-call team', 'Engineers can review the affected data and trace repeated delays to the underlying pipeline schedule.')
+        node('layers', 'ETL pipelines', 'Daily + hourly', 'Read the latest run', 'The reporting pipeline passes its last run time to a Python monitor that checks for delays.'),
+        node('python', 'Python', 'Pipeline checks', 'Detect an overdue run', 'Python compares the last refresh with the expected schedule and raises an alert when a run is late.'),
+        node('bell', 'Notifications', 'Slack, phone, email', 'Notify the on-call team', 'The alert names the affected pipeline and the issue so engineers know where to look.'),
+        node('controls', 'Triage', 'On-call team', 'Investigate the delay', 'The engineer checks the affected dataset and traces recurring delays back to the pipeline schedule.')
       ]
     },
     esolei: {
       'Research dashboard': [
-        node('layers', 'Lab data', '50+ sources', 'The team needed to compare results from multiple sources that previously required manual spreadsheet lookups.'),
-        node('exchange', 'Flask API', 'REST integrations', 'I used Flask to bring the data into one application so researchers could work from a shared interface.'),
-        node('screen', 'Search', 'JavaScript', 'The interface lets researchers find and combine datasets using a mobile-friendly layout built with Tailwind CSS.'),
-        node('chart', 'Charts', 'Chart.js', 'I built dashboards for the team to present its results at iGEM Paris 2024, where the team won a gold medal.')
+        node('layers', 'Lab data', '50+ sources', 'Bring lab records together', 'The Flask API combines records from more than 50 sources so researchers can look up a sample in one place.'),
+        node('exchange', 'Flask API', 'REST integrations', 'Return matching records', 'Flask sends the matching datasets to the search interface with the sample identifiers intact.'),
+        node('screen', 'Search', 'JavaScript', 'Select measurements', 'Researchers choose a sample and send its measurements to the chart for a side-by-side comparison.'),
+        node('chart', 'Charts', 'Chart.js', 'See the trend', 'Chart.js plots the selected measurements so the research team can explain the trend in its results.')
       ]
     }
   };
@@ -273,7 +284,7 @@
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
   }
-  const stepDuration = 3200;
+  const stepDuration = 4400;
   // Build connectors from the actual button edges after fonts or layout change.
   function drawWires(graph, columns) {
     const svg = graph.querySelector('.wires');
@@ -331,26 +342,20 @@
             <button type="button" class="step-next" aria-label="Next step">→</button>
           </div>
           <div class="flow-graph"></div>
-          <div class="payload-readout" aria-live="polite" aria-atomic="true">
-            <div class="payload-route">
-              <span class="payload-end"><small>From</small><strong class="payload-from"></strong></span>
-              <span class="payload-direction" aria-hidden="true">→</span>
-              <span class="payload-end"><small>To</small><strong class="payload-to"></strong></span>
-            </div>
-            <div class="payload-card">
-              <div class="payload-heading">
-                <span class="payload-icon" aria-hidden="true"></span>
-                <b></b>
-                <small>Sample</small>
-              </div>
-              <dl class="payload-fields"></dl>
-            </div>
-          </div>
-          <div class="flow-inspector">
-            <div class="step-readout" aria-live="polite" aria-atomic="true">
+          <div class="flow-inspector" aria-live="polite" aria-atomic="true">
+            <div class="step-readout">
               <span class="step-index micro"></span>
-              <div>
-                <strong></strong><p></p>
+              <strong></strong>
+              <div class="step-copy"></div>
+            </div>
+            <div class="step-samples">
+              <div class="payload-card">
+                <div class="payload-heading">
+                  <span class="payload-icon" aria-hidden="true"></span>
+                  <b></b>
+                  <small>Sample</small>
+                </div>
+                <dl class="payload-fields"></dl>
               </div>
             </div>
           </div>
@@ -361,13 +366,13 @@
         this.pause();
         this.select(this.route[this.index]);
       };
-      this.sample = this.querySelector('.payload-readout');
+      this.sample = this.querySelector('.payload-card');
       this.secondSample = this.sample.cloneNode(true);
       this.sample.after(this.secondSample);
       this.play = this.querySelector('.trace');
       this.choices = [...this.querySelectorAll('.flow-choices button')];
       this.choices.forEach((button,i) => {
-        button.onclick = () => this.build(choices[names[i]], i);
+        button.onclick = () => this.build(names[i]);
       });
       this.querySelector('.step-back').onclick = () => this.step(-1);
       this.querySelector('.step-next').onclick = () => this.step(1);
@@ -388,7 +393,7 @@
         if (!entry.isIntersecting) this.pause();
       });
       this.visibility.observe(this);
-      this.build(choices[names[0]],0);
+      this.build(names[0]);
     }
     disconnectedCallback() {
       this.pause();
@@ -396,10 +401,11 @@
       this.visibility.disconnect();
       this.observer = null;
     }
-    build(stages, current) {
+    build(name) {
       this.pause();
-      this.handoffs = Object.values(payloads[this.dataset.flow])[current];
-      this.choices.forEach((button,i) => button.setAttribute('aria-pressed',String(i === current)));
+      const stages = flows[this.dataset.flow][name];
+      this.handoffs = payloads[this.dataset.flow][name];
+      this.choices.forEach(button => button.setAttribute('aria-pressed',String(button.textContent === name)));
       this.observer.disconnect();
       this.graph.innerHTML = '<svg class="wires" aria-hidden="true" width="100%" height="100%"></svg>';
       this.graph.setAttribute('role','group');
@@ -451,30 +457,32 @@
         item.classList.toggle('visited', item.stepIndex < this.index && (comparing || this.route[item.stepIndex] === item));
       }
       this.highlightRoute();
-      this.querySelector('.step-index').textContent = '0' + (this.index+1) + ' / 0' + this.columns.length;
+      this.querySelector('.step-index').textContent = `Step ${this.index + 1} of ${this.columns.length}`;
       const current = comparing ? this.columns[this.index] : [button];
-      this.querySelector('.step-readout strong').textContent = current.map(item => item.info.title).join(' or ');
-      this.querySelector('.step-readout > div > p').textContent = current.map(item => item.info.description).join(' ');
+      this.querySelector('.step-readout strong').textContent = button.info.action;
+      // A fork explains each choice. Following one path shows only its explanation.
+      const next = this.columns[this.index + 1];
+      const lines = current.flatMap(({info}) => {
+        if (!Array.isArray(info.description) || comparing) return info.description;
+        return info.description[next.indexOf(this.route[this.index + 1])];
+      });
+      this.querySelector('.step-copy').replaceChildren(...lines.map(line => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line;
+        return paragraph;
+      }));
       const handoff = Math.min(this.index, this.columns.length - 2);
-      const sources = this.columns[handoff];
       const targets = this.columns[handoff + 1];
       // Only show two cards when the alternative paths actually carry different samples.
       const paired = comparing && Array.isArray(this.handoffs[handoff][0]);
       this.secondSample.hidden = !paired;
-      if (paired) {
-        this.showSample(this.sample, handoff, sources, [targets[0]]);
-        this.showSample(this.secondSample, handoff, sources, [targets[1]]);
-      } else {
-        this.showSample(this.sample, handoff, comparing ? sources : [this.route[handoff]],
-          comparing ? targets : [this.route[handoff + 1]]);
-      }
+      this.showSample(this.sample, handoff, paired ? 0 : targets.indexOf(this.route[handoff + 1]));
+      if (paired) this.showSample(this.secondSample, handoff, 1);
       if (!this.playing) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
     }
-    showSample(payload, handoff, sources, targets) {
-      const [kind, label, fields] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(targets[0]));
+    showSample(payload, handoff, target) {
+      const [kind, label, fields] = this.payloadAt(handoff, target);
       payload.dataset.kind = kind;
-      payload.querySelector('.payload-from').textContent = sources.map(node => node.info.title).join(' or ');
-      payload.querySelector('.payload-to').textContent = targets.map(node => node.info.title).join(' or ');
       payload.querySelector('.payload-icon').innerHTML = icon(kind);
       payload.querySelector('b').textContent = label;
       payload.querySelector('.payload-fields').replaceChildren(...Object.entries(fields).map(([field, value]) => {

@@ -131,8 +131,8 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   position: relative;
   padding: clamp(2.25rem,4cqw,4rem) 4%;
   min-height: clamp(195px,19cqw,285px);
-  background: radial-gradient(ellipse at 20% 80%,#ff572e08,transparent 55%),
-    radial-gradient(#343434 .8px,transparent 1px) center / 17px 17px;
+  background: radial-gradient(ellipse at 50% 0%, #ff572e09, transparent 65%),
+    radial-gradient(#2f2c2b .7px, transparent 1px) center / 18px 18px;
 }
 .flow-stage { position: relative; width: 20%; display: grid; gap: .95rem; min-width: 0 }
 .node {
@@ -144,31 +144,42 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   min-width: 0;
   text-align: left;
   padding: clamp(.85rem,1.4cqw,1.6rem) clamp(.65rem,1.15cqw,1.35rem);
-  background: linear-gradient(145deg,#252525,#1c1c1c);
-  border: 1px solid #454545;
-  border-radius: .85rem;
-  box-shadow: 0 6px 16px #0004;
+  background: linear-gradient(145deg,#232323,#1b1b1b);
+  border: 1px solid #3a3837;
+  border-radius: .75rem;
+  box-shadow: 0 4px 12px #0003;
   transition: background-color .25s, border-color .25s, box-shadow .25s;
 }
 .node:hover { border-color: #aaa }
 .node[aria-pressed=true] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 24px #ff572e0e, 0 0 24px #ff572e10;
-  background: linear-gradient(145deg,#35231f,#1e1a19);
+  border-color: #bd6b52;
+  box-shadow: inset 0 0 22px #ff572e0d, 0 4px 14px #0005;
+  background: linear-gradient(145deg,#30231f,#201b19);
 }
-.node-icon { display: grid; place-items: center; flex: 0 0 clamp(1.55rem,2.7cqw,2.75rem); color: #dfdfdf }
+.node-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(2rem, 3.2cqw, 2.85rem);
+  aspect-ratio: 1;
+  padding: .36rem;
+  border-radius: .55rem;
+  background: #ffffff09;
+  color: #dfdfdf;
+}
 .node-icon img, .sky button img { filter: brightness(0) invert(93%) }
 .node-icon img, .node-icon svg { width: 100%; aspect-ratio: 1; object-fit: contain }
-.node:is([aria-pressed=true],.visited) .node-icon { color: var(--accent) }
+.node:is([aria-pressed=true],.visited) .node-icon { color: #ff9c7e; background: #ff572e19 }
 .node:is([aria-pressed=true],.visited) img { filter: brightness(0) saturate(100%) invert(49%) sepia(64%) saturate(3955%) hue-rotate(341deg) brightness(105%) }
 .node strong, .node small { display: block; line-height: 1.3; overflow-wrap: anywhere }
 .node strong { font-size: clamp(.85rem,1.35cqw,1.32rem); font-weight: 570; letter-spacing: -.023em }
 .node small { margin-top: .22rem; color: #b6b6b6; font-size: clamp(.71rem,1.08cqw,.95rem) }
-.wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: none; stroke: #737373; stroke-width: 1.3; stroke-linecap: round }
-.wires :is(.passed, .next-wire) { stroke: var(--accent) }
-.payload-marker { display: none; stroke: #ff906f }
-.payload-marker rect { fill: #291c18 }
-.payload-marker text { fill: #ffe1d9; stroke: none; font: 600 7px ui-monospace, monospace }
+.wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: none; stroke: #66615d; stroke-width: 1.3; stroke-linecap: round }
+.wires .passed { stroke: #a45e48 }
+.wires .next-wire { stroke: #f68d6e }
+.payload-marker { display: none; stroke: #ffd0c1 }
+.payload-marker circle { fill: #301e19; stroke: #e98a6e }
+.payload-moving { filter: drop-shadow(0 0 5px #ff78465e) }
 .next-wire .payload-still { display: inline }
 .moving flow-diagram.tracing.on-screen .next-wire .payload-still { display: none }
 .moving flow-diagram.tracing.on-screen .next-wire .payload-moving { display: inline }
@@ -196,8 +207,9 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .payload-readout[data-kind="file"] { --payload-accent: #ffd08c }
 .payload-readout[data-kind="database"] { --payload-accent: #a4d6ba }
 .payload-readout[data-kind="exchange"] { --payload-accent: #b5caff }
-.payload-route { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: .5rem }
-.payload-end { display: grid; align-content: center; gap: .2rem; padding: .55rem .65rem; border: 1px solid #3a3a3a; border-radius: .55rem; background: #202020 }
+.payload-route { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .65rem; padding: .6rem .75rem; border: 1px solid #353230; border-radius: .65rem; background: #1c1b1b }
+.payload-end { display: grid; gap: .18rem; overflow-wrap: anywhere }
+.payload-end:last-child { text-align: right }
 .payload-end strong { font-size: .9rem; font-weight: 550; line-height: 1.25 }
 .payload-end small, .payload-heading small { color: var(--muted); font-size: .7rem }
 .payload-direction { align-self: center; color: var(--payload-accent) }
@@ -231,7 +243,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 
 @container (max-width: 1000px) {
   .node { flex-direction: column; text-align: center }
-  .node-icon { width: 1.8rem }
+  .node-icon { width: 2rem }
   .flow-inspector { gap: .95rem }
   .step-readout { min-height: 6.4rem }
 }
@@ -244,14 +256,17 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .payload-readout { grid-template-columns: 1fr; padding: .85rem }
   .flow-controls { justify-content: flex-end }
   .flow-controls .trace { margin-right: auto }
-  .flow-graph { flex-direction: column; gap: 2.5rem; padding: 1.3rem .8rem }
-  .flow-stage { width: 100%; display: flex; justify-content: center; gap: .55rem }
-  .node { max-width: 16rem; flex-direction: row; padding: .7rem 1rem; text-align: left }
-  .flow-stage:has(> :nth-child(2)) .node { flex-direction: column; padding: .6rem .35rem; text-align: center; gap: .2rem }
-  .node-icon { flex-basis: 1.5rem; width: 1.5rem }
+  .flow-graph { flex-direction: column; gap: 2.45rem; padding: 1.3rem .8rem }
+  .flow-stage { width: min(100%, 25rem); display: flex; justify-content: center; gap: .55rem }
+  .node { max-width: 17rem; flex-direction: row; padding: .62rem .75rem; text-align: left }
+  .flow-stage:has(> :nth-child(2)) .node { flex: 1 1 0; gap: .35rem; padding-inline: .55rem }
+  .node-icon { width: 2rem }
   .node strong { font-size: .9rem }
   .step-readout { display: block; min-height: 7.7rem }
   .step-index { float: right; padding: .3rem 0 .1rem .5rem }
+}
+@container (max-width: 320px) {
+  .flow-stage:has(> :nth-child(2)) .node { flex-direction: column; text-align: center }
 }
 
 /* Skills constellation */

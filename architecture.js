@@ -274,10 +274,6 @@
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
   }
   const stepDuration = 4000;
-  const packetLabels = {
-    request: 'REQ', database: 'ROW', file: 'FILE', mail: 'MAIL',
-    chart: 'DATA', cube: 'DATA', exchange: 'REF', bell: 'ALERT'
-  };
   // Build connectors from the actual button edges after fonts or layout change.
   function drawWires(graph, columns) {
     const svg = graph.querySelector('.wires');
@@ -301,9 +297,7 @@
         const tip = vertical ? `M${u-4} ${v-7}l4 5 4-5` : `M${u-7} ${v-4}l5 4-5 4`;
         const target = column.indexOf(to);
         const [kind] = graph.closest('flow-diagram').payloadAt(i, target);
-        const glyph = `<rect x="-22" y="-10" width="44" height="20" rx="5"/>
-          <path transform="translate(-18 -5.5) scale(.46)" d="${paths[kind]}"/>
-          <text x="-4" y="2.7">${packetLabels[kind]}</text>`;
+        const glyph = `<circle r="11"/><path transform="translate(-6.5 -6.5) scale(.542)" d="${paths[kind]}"/>`;
         wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${target}">
           <path d="${d}"/><path d="${tip}"/>
           <g class="payload-marker payload-still" transform="translate(${(x + u) / 2} ${(y + v) / 2})">${glyph}</g>

@@ -195,12 +195,18 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   border-radius: 50%;
   background: var(--accent);
 }
-.moving .name-reveal > span { animation: name-settle .56s var(--ease) both }
-.moving .name-reveal .family-name { animation-delay: .09s }
-.moving .name-reveal .family-name::after { animation: name-period .32s .25s var(--ease) both }
-@keyframes name-settle {
-  from { transform: translateY(clamp(6px, .055em, 14px)) }
-  to { transform: translateY(0) }
+.moving .name-reveal > span { animation: name-appear .64s var(--ease) both }
+.moving .name-reveal .family-name { animation-delay: .13s }
+.moving .name-reveal .family-name::after { animation: name-period .27s .42s var(--ease) both }
+@keyframes name-appear {
+  from {
+    clip-path: inset(100% -.12em -.22em);
+    transform: translateY(clamp(8px, .1em, 20px));
+  }
+  to {
+    clip-path: inset(-.12em -.12em -.22em);
+    transform: translateY(0);
+  }
 }
 @keyframes name-period {
   from { transform: scale(.8) }

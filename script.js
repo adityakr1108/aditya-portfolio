@@ -499,7 +499,7 @@ function animatePage() {
       name.classList.add('name-reveal');
       const lastName = name.querySelector('.family-name');
       lastName.addEventListener('animationend', function finishReveal(event) {
-        if (event.animationName !== 'name-settle') return;
+        if (event.animationName !== 'name-appear') return;
         name.classList.remove('name-reveal');
         lastName.removeEventListener('animationend', finishReveal);
       });

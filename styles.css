@@ -40,7 +40,7 @@ html.lenis, html.lenis body { height: auto }
 .lenis.lenis-smooth { scroll-behavior: auto !important }
 .lenis.lenis-stopped, html:has(dialog[open]) { overflow: clip }
 [data-lenis-prevent] { overscroll-behavior: contain }
-.header, .header-actions, .primary, .location, .menu-bottom, .status-line, footer .wrap, .socials, .project-name {
+.header, .header-actions, .primary, .location, .menu-bottom, .status-line, .socials, .project-name {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -750,10 +750,22 @@ footer { position: relative; height: clamp(300px,40vw,740px); display: grid; ali
   border-radius: 100%;
 }
 .sun::after { content:""; position:absolute; inset: 39% -2% 0; background: linear-gradient(#ff5e2d,#da3110 22%,#101010 65%); filter: blur(clamp(25px,4vw,68px)) }
-footer .wrap { padding-block: clamp(2rem,4vw,4.5rem); text-shadow: 0 1px 7px #000 }
+.footer-content {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: clamp(1rem, 2vw, 2rem);
+  text-shadow: 0 1px 7px #000;
+}
+.footer-links {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .75rem;
+}
+.footer-top { justify-self: end }
 .socials { gap: clamp(1rem,2vw,2.1rem) }
-.launch-badge { position: absolute; right: max(1rem, calc((100vw - 1440px) / 2)); bottom: 1.5rem; display: inline-flex; align-items: center; max-width: 100%; z-index: 2; }
-.launch-badge img { display: block; width: min(255px,100%); height: auto; }
+.launch-badge { justify-self: end; width: min(180px, 100%) }
+.launch-badge img { display: block; width: 100%; height: auto }
 footer a:hover { text-decoration: underline; text-underline-offset: .35em }
 
 @media (max-width: 950px) {
@@ -838,8 +850,8 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .awards { margin-top: 0; padding-bottom: 4rem; gap: .75rem }
   .awards > *, .awards > :nth-child(n) { width: 100%; margin: 0; max-width: none }
   .awards strong { margin-top: 1rem }
-  footer .wrap { flex-wrap: wrap; row-gap: 1.4rem; padding-bottom: 5.5rem }
-  .socials { width: 100%; order: -1; justify-content: center; gap: 1.7rem }
+  .footer-links { grid-template-columns: 1fr 1fr; row-gap: 1rem }
+  .socials { grid-column: 1 / -1; grid-row: 1; justify-content: center; gap: 1.7rem }
 }
 @media (max-width: 460px) {
   .header { height: 68px }

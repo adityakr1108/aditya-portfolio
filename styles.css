@@ -821,6 +821,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
     min-height: clamp(110px, 28vw, 176px);
     will-change: auto;
   }
+  .moving .spotlight .floating .expertise-card { will-change: transform }
   .expertise-card span, .expertise-card small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .expertise-card span { bottom: 19%; font-size: clamp(.74rem,8.4cqw,.98rem) }
   .expertise-card small { font-size: clamp(.65rem,6.55cqw,.84rem); bottom: 4% }
@@ -860,6 +861,10 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .awards strong { margin-top: 1rem }
   .footer-links { grid-template-columns: 1fr 1fr; row-gap: 1rem }
   .socials { grid-column: 1 / -1; grid-row: 1; justify-content: center; gap: 1.7rem }
+}
+@media (max-width: 760px) and (min-height: 720px) {
+  .moving .expertise-track { padding-bottom: 105svh }
+  .moving .spotlight { position: sticky; top: 76px }
 }
 @media (max-width: 460px) {
   .header { height: 68px }

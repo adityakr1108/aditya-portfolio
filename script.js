@@ -227,22 +227,10 @@ function cardPose(position, width, height, w, h) {
 }
 
 let moveCards;
-let galleryAnimations = [];
 topics.forEach((button, index) => {
   const choose = () => {
-    if (moving && !narrow.matches && moveCards) {
-      moveCards(index);
-      return;
-    }
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    selectTopic(index);
-    if (moving && narrow.matches) {
-      galleryAnimations.forEach(animation => animation.cancel());
-      galleryAnimations = cards.map((card, i) => card.animate([
-        { opacity: 0, translate: '0 12px' },
-        { opacity: 1, translate: '0 0' }
-      ], { duration: 280, delay: i * 45, easing: 'ease-out', fill: 'backwards' }));
-    }
+    if (moving && moveCards) moveCards(index);
+    else selectTopic(index);
   };
   button.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse' && !spotlight.querySelector('.focus-copy:focus-within')) choose();
@@ -251,13 +239,25 @@ topics.forEach((button, index) => {
   button.addEventListener('click', choose);
 });
 
-function animateExpertise() {
+function animateExpertise(mobile = false) {
   const track = spotlight.parentElement;
   const playhead = { step: Math.max(0, topics.findIndex(button => button.getAttribute('aria-pressed') === 'true')) };
+  const focusWithin = () => spotlight.querySelector(mobile ? '.focus-copy:focus-within, .expertise-card:focus-visible' : '.focus-copy:focus-within');
   let dimensions;
   function render() {
     const step = playhead.step;
-    if (!spotlight.querySelector('.focus-copy:focus-within')) selectTopic(Math.round(step));
+    if (focusWithin()) return;
+    const topic = Math.round(step);
+    selectTopic(topic);
+    if (mobile) {
+      // Swap faces when the cards are edge-on, and reverse the same flip on upward scroll.
+      const tilt = (step - topic) * 180;
+      const lift = -8 * Math.sin(Math.PI * (step % 1));
+      cards.forEach(card => {
+        card.style.transform = `perspective(720px) translateY(${lift}px) rotateY(${tilt}deg)`;
+      });
+      return;
+    }
     cards.forEach((card, i) => {
       const { x, y, rotation, tilt, scale } = cardPose(i + step, ...dimensions);
       card.style.transform = `translate3d(${x}px,${y}px,0) rotate(${rotation}deg) rotateY(${tilt}deg) scale(${scale})`;
@@ -281,12 +281,18 @@ function animateExpertise() {
     manual = gsap.to(playhead, { step: index, duration: .82, ease: 'power2.inOut', onUpdate: render });
   };
   const pinOffset = () => track.offsetHeight > spotlight.offsetHeight + 48 ? spotlight.offsetHeight / 2 + 24 : 0;
+  const mobilePinned = () => getComputedStyle(spotlight).position === 'sticky';
+  const mobilePinTop = () => parseFloat(getComputedStyle(spotlight).top);
   ScrollTrigger.create({
     trigger: track,
-    start: () => 'top center-=' + pinOffset(),
-    end: () => 'bottom center+=' + pinOffset(),
+    start: () => mobile
+      ? (mobilePinned() ? 'top ' + (mobilePinTop() - parseFloat(getComputedStyle(track).paddingTop)) + 'px' : 'top 65%')
+      : 'top center-=' + pinOffset(),
+    end: () => mobile
+      ? (mobilePinned() ? 'bottom ' + (spotlight.offsetHeight + mobilePinTop()) + 'px' : 'bottom 35%')
+      : 'bottom center+=' + pinOffset(),
     onUpdate({ progress }) {
-      if (spotlight.querySelector('.focus-copy:focus-within')) return;
+      if (focusWithin()) return;
       manual?.kill();
       // Short holds make each corner arrangement easy to see.
       const step = Math.min(1, Math.floor(progress * 2));
@@ -504,13 +510,8 @@ function animatePage() {
     });
   }
   const expertiseMotion = gsap.matchMedia();
-  expertiseMotion.add('(width > 760px)', animateExpertise);
-  expertiseMotion.add('(max-width: 760px)', () => {
-    gsap.from(cards, {
-      scrollTrigger: revealAt(spotlight.querySelector('.floating')),
-      opacity: 0, y: 16, stagger: .075, duration: .45, clearProps: 'opacity,transform'
-    });
-  });
+  expertiseMotion.add('(width > 760px)', () => animateExpertise());
+  expertiseMotion.add('(max-width: 760px)', () => animateExpertise(true));
   for (const line of document.querySelectorAll('.write')) {
     gsap.fromTo(line, { clipPath: 'inset(0 100% 0 0)' }, {
       scrollTrigger: revealAt(line), clipPath: 'inset(0 -4% 0 0)',
@@ -557,8 +558,6 @@ function animatePage() {
 }
 
 function setMotion(enabled) {
-  galleryAnimations.forEach(animation => animation.cancel());
-  galleryAnimations = [];
   resetPointer();
   const available = window.gsap && window.ScrollTrigger;
   motionButton.hidden = !available;

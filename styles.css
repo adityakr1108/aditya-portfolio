@@ -195,6 +195,20 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   border-radius: 50%;
   background: var(--accent);
 }
+@supports (mask-image: linear-gradient(#000, transparent)) {
+  .moving .name-reveal > span {
+    mask-image: linear-gradient(90deg, #000 47%, transparent 51%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect width='10' height='10' rx='.6' opacity='.48'/%3E%3C/svg%3E");
+    mask-repeat: no-repeat, repeat;
+    mask-clip: no-clip;
+    animation: name-tiles .85s ease-in-out both;
+  }
+  .moving .name-reveal .family-name { animation-delay: .1s }
+  @keyframes name-tiles {
+    from { mask-size: 220% 150%, .21em .21em; mask-position: 100% 50%, 0 0 }
+    to { mask-size: 240% 150%, .045em .045em; mask-position: 0 50%, 0 0 }
+  }
+}
 .intro {
   grid-area: intro;
   align-self: start;
@@ -863,7 +877,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .socials { grid-column: 1 / -1; grid-row: 1; justify-content: center; gap: 1.7rem }
 }
 @media (max-width: 760px) and (min-height: 720px) {
-  .moving .expertise-track { padding-bottom: 105svh }
+  .moving .expertise-track::after { content: ""; display: block; height: 80svh }
   .moving .spotlight { position: sticky; top: 76px }
 }
 @media (max-width: 460px) {

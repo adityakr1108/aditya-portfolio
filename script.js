@@ -273,12 +273,12 @@ function animateExpertise(mobile = false) {
   observer.observe(spotlight);
   observer.observe(cards[0]);
 
-  const scrub = gsap.quickTo(playhead, 'step', { duration: .38, ease: 'power2.out', onUpdate: render });
+  const scrub = mobile ? null : gsap.quickTo(playhead, 'step', { duration: .38, ease: 'power2.out', onUpdate: render });
   let manual;
   moveCards = index => {
-    scrub.tween.pause();
+    scrub?.tween.pause();
     manual?.kill();
-    manual = gsap.to(playhead, { step: index, duration: .82, ease: 'power2.inOut', onUpdate: render });
+    manual = gsap.to(playhead, { step: index, duration: mobile ? .5 : .82, ease: 'power2.inOut', onUpdate: render });
   };
   const pinOffset = () => track.offsetHeight > spotlight.offsetHeight + 48 ? spotlight.offsetHeight / 2 + 24 : 0;
   const mobilePinned = () => getComputedStyle(spotlight).position === 'sticky';
@@ -289,11 +289,19 @@ function animateExpertise(mobile = false) {
       ? (mobilePinned() ? 'top ' + (mobilePinTop() - parseFloat(getComputedStyle(track).paddingTop)) + 'px' : 'top 65%')
       : 'top center-=' + pinOffset(),
     end: () => mobile
-      ? (mobilePinned() ? 'bottom ' + (spotlight.offsetHeight + mobilePinTop()) + 'px' : 'bottom 35%')
+      ? (mobilePinned() ? 'bottom ' + (spotlight.offsetHeight + mobilePinTop()) + 'px' : 'top 5%')
       : 'bottom center+=' + pinOffset(),
     onUpdate({ progress }) {
       if (focusWithin()) return;
       manual?.kill();
+      if (mobile) {
+        // Complete both turns early so the final cards stay face-on while leaving the section.
+        const pipeline = gsap.utils.clamp(0, 1, (progress - .08) / .18);
+        const web = gsap.utils.clamp(0, 1, (progress - .32) / .2);
+        playhead.step = pipeline + web;
+        render();
+        return;
+      }
       // Short holds make each corner arrangement easy to see.
       const step = Math.min(1, Math.floor(progress * 2));
       const fraction = gsap.utils.clamp(0, 1, (progress * 2 - step - .1) / .8);
@@ -303,7 +311,7 @@ function animateExpertise(mobile = false) {
   return () => {
     observer.disconnect();
     manual?.kill();
-    scrub.tween.kill();
+    scrub?.tween.kill();
     moveCards = undefined;
     cards.forEach(card => card.style.removeProperty('transform'));
   };
@@ -486,12 +494,19 @@ document.querySelectorAll('details').forEach(detail => {
 });
 
 let impactShown = false;
+let nameRevealed = false;
 function animatePage() {
   const revealAt = (trigger, start = 'top 91%') => ({ trigger, start, once: true });
   if (scrollY < 10 && !location.hash) {
-    gsap.from('h1 > span, .intro', {
-      y: 12, duration: .65, ease: 'power3.out', stagger: .075, clearProps: 'transform'
-    });
+    if (!nameRevealed) {
+      nameRevealed = true;
+      const name = document.querySelector('#name');
+      name.classList.add('name-reveal');
+      name.querySelector('.family-name').addEventListener('animationend', () => {
+        name.classList.remove('name-reveal');
+      }, { once: true });
+    }
+    gsap.from('.intro', { y: 12, duration: .65, ease: 'power3.out', clearProps: 'transform' });
   }
   gsap.fromTo('.tiles', { yPercent: -3 }, {
     yPercent: 3, ease: 'none',
@@ -563,7 +578,10 @@ function setMotion(enabled) {
   motionButton.hidden = !available;
   moving = Boolean(enabled && available);
   root.classList.toggle('moving', moving);
-  if (!moving) document.querySelectorAll('flow-diagram').forEach(flow => flow.pause?.());
+  if (!moving) {
+    document.querySelector('#name').classList.remove('name-reveal');
+    document.querySelectorAll('flow-diagram').forEach(flow => flow.pause?.());
+  }
   motionButton.setAttribute('aria-pressed', String(!moving));
   motionButton.textContent = moving ? 'Pause motion' : 'Enable motion';
   effects?.revert();

@@ -309,16 +309,18 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 /* The line grows along the chronological entries as they scroll into view. */
 .timeline {
   --line-inset: clamp(26px,2.75vw,46px);
+  --timeline-gutter: calc(2 * var(--line-inset) + clamp(1.2rem,2.75vw,3rem));
+  --role-inset: clamp(2rem,4.3vw,5rem);
   --timeline: 1;
   position: relative;
-  padding-left: calc(2 * var(--line-inset) + clamp(1.2rem,2.75vw,3rem));
+  padding-left: var(--timeline-gutter);
 }
 .timeline::before, .timeline::after {
   position: absolute;
   content: "";
   width: 2px;
   left: var(--line-inset);
-  inset-block: clamp(2rem,4.3vw,5rem) 0;
+  inset-block: var(--role-inset) 0;
   background: #353535;
 }
 .timeline::after {
@@ -326,18 +328,26 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   transform: scaleY(var(--timeline));
   transform-origin: center top;
 }
-.timeline .role { column-gap: 4vw; row-gap: 2rem }
+.timeline .role { position: relative; column-gap: 4vw; row-gap: 2rem }
 .timeline .role-sidebar { align-self: stretch; min-width: 0; z-index: 2 }
 .timeline .role-identity { position: relative }
 @media (min-width: 761px) and (min-height: 520px) {
   .timeline .role-identity { position: sticky; top: 5.5rem }
 }
-.timeline .role-identity::before {
+.company-rail {
+  position: absolute;
+  inset-block: var(--role-inset) 0;
+  left: calc(-1 * var(--timeline-gutter));
+  width: calc(2 * var(--line-inset));
+  z-index: 2;
+  pointer-events: none;
+}
+.company-anchor { position: relative }
+.moving .company-anchor { position: sticky; top: calc(35vh - var(--line-inset)) }
+.company-anchor::before {
   content: "";
   position: absolute;
-  inset: -.4rem auto auto calc(-2 * var(--line-inset) - clamp(1.2rem,2.75vw,3rem) - .4rem + 1px);
-  width: calc(2 * var(--line-inset) + .8rem);
-  aspect-ratio: 1;
+  inset: -.4rem;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--accent),0 0 28px #ff572e2b;
   opacity: 0;
@@ -345,16 +355,14 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   z-index: 3;
   pointer-events: none;
 }
-.timeline .is-current .role-identity::before { opacity: 1 }
+.timeline .is-current .company-anchor::before { opacity: 1 }
 .timeline .date { transition: color .25s }
 .timeline .role:not(.is-current) .date { color: var(--muted) }
 .company-mark {
-  position: absolute;
-  top: 0;
-  left: calc(-2 * var(--line-inset) - clamp(1.2rem,2.75vw,3rem) + 1px);
+  position: relative;
   display: grid;
   place-items: center;
-  width: calc(2 * var(--line-inset));
+  width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
@@ -548,11 +556,10 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .case-opening { padding-block: 1.6rem }
   .case-story { gap: 1.5rem }
   .case-story p, #viewer .project-notes { font-size: .93rem }
-  .timeline { --line-inset: 19px; padding-left: 3.25rem }
+  .timeline { --line-inset: 19px; --timeline-gutter: 3.25rem }
   .timeline::before, .timeline::after { width: 1px }
-  .timeline .role-identity::before { left: calc(-3.25rem - .4rem) }
-  .company-mark { left: -3.25rem; box-shadow: 0 0 0 5px var(--bg) }
-  .role-system { margin-left: -3.15rem; position: relative; z-index: 3; background: var(--bg); padding-block: .4rem }
+  .company-mark { box-shadow: 0 0 0 5px var(--bg) }
+  .role-system { padding-block: .4rem }
   .role-system summary { font-size: 1.35rem }
   .role-results dt { font-size: 1.35rem }
   .constellation:not([hidden]) { padding: 1.15rem 0; gap: 1rem }

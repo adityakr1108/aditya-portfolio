@@ -212,16 +212,19 @@
   const examples = ['Backend workflows', 'Data pipeline', 'Research dashboard'];
   const roles = [...document.querySelectorAll('.role')];
   roles.forEach((role,i) => {
-    const mark = document.createElement('span');
-    mark.className = 'company-mark';
-    mark.innerHTML = `<img src="assets/marks/${marks[i]}" loading="lazy" alt="">`;
+    const rail = document.createElement('div');
+    rail.className = 'company-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    rail.innerHTML = `<div class="company-anchor"><span class="company-mark">
+      <img src="assets/marks/${marks[i]}" loading="lazy" alt="">
+    </span></div>`;
+    role.prepend(rail);
     // Constrain the sticky identity to the text row, above the full-width diagram.
     const identity = role.querySelector('.role-identity');
     const sidebar = document.createElement('div');
     sidebar.className = 'role-sidebar';
     identity.before(sidebar);
     sidebar.append(identity);
-    identity.prepend(mark);
     if (role.classList.contains('education')) return;
     const details = document.createElement('details');
     details.className = 'role-system';

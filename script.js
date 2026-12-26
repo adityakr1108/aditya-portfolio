@@ -228,15 +228,10 @@ function cardPose(position, width, height, w, h) {
 
 let moveCards;
 topics.forEach((button, index) => {
-  const choose = () => {
+  button.addEventListener('click', () => {
     if (moving && moveCards) moveCards(index);
     else selectTopic(index);
-  };
-  button.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse' && !spotlight.querySelector('.focus-copy:focus-within')) choose();
   });
-  button.addEventListener('focus', choose);
-  button.addEventListener('click', choose);
 });
 
 function animateExpertise(mobile = false) {
@@ -274,21 +269,18 @@ function animateExpertise(mobile = false) {
   observer.observe(cards[0]);
 
   const scrub = mobile ? null : gsap.quickTo(playhead, 'step', { duration: .38, ease: 'power2.out', onUpdate: render });
-  let manual;
-  moveCards = index => {
-    scrub?.tween.pause();
-    manual?.kill();
-    manual = gsap.to(playhead, { step: index, duration: mobile ? .5 : .82, ease: 'power2.inOut', onUpdate: render });
-  };
+  let selectedAt = null;
   const pinOffset = () => track.offsetHeight > spotlight.offsetHeight + 48 ? spotlight.offsetHeight / 2 + 24 : 0;
-  ScrollTrigger.create({
+  const sequence = ScrollTrigger.create({
     trigger: track,
     pin: mobile,
     start: () => mobile ? 'top top' : 'top center-=' + pinOffset(),
     end: () => mobile ? '+=' + Math.round(Math.max(640, track.offsetHeight * 1.25)) : 'bottom center+=' + pinOffset(),
     onUpdate({ progress }) {
       if (focusWithin()) return;
-      manual?.kill();
+      // A layout refresh or a fractional scroll correction isn't a new selection.
+      if (selectedAt !== null && Math.abs(scrollY - selectedAt) < 5) return;
+      selectedAt = null;
       if (mobile) {
         // Give each specialty time to read, including Interactive Web before unpinning.
         const pipeline = gsap.utils.clamp(0, 1, (progress - .15) / .16);
@@ -303,9 +295,29 @@ function animateExpertise(mobile = false) {
       scrub(step + fraction, playhead.step);
     }
   });
+  moveCards = index => {
+    // Within the pinned section, line up the next scroll with the chosen face.
+    // Outside it, leave the visible page where it is.
+    let y = scrollY;
+    if (sequence.isActive && (mobile || pinOffset())) {
+      const stops = mobile ? [.07, .40, .78] : [.035, .5, .965];
+      y = Math.round(sequence.start + (sequence.end - sequence.start) * stops[index]);
+    }
+    selectedAt = y;
+    if (smoothScroll) smoothScroll.scrollTo(y, { immediate: true });
+    else window.scrollTo(0, y);
+    scrub?.tween.pause();
+    playhead.step = index;
+    render();
+    cards.forEach((card, i) => {
+      card.animate([
+        { scale: '.95', opacity: .65 },
+        { scale: '1', opacity: 1 }
+      ], { duration: 280, delay: i * 26, easing: 'ease-out', fill: 'backwards' });
+    });
+  };
   return () => {
     observer.disconnect();
-    manual?.kill();
     scrub?.tween.kill();
     moveCards = undefined;
     cards.forEach(card => card.style.removeProperty('transform'));

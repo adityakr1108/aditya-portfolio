@@ -5,7 +5,8 @@
   position: fixed;
   z-index: 9;
   inset: 0 0 auto;
-  height: 16px;
+  height: 22px;
+  background: linear-gradient(#101010 0%, #101010e6 55%, transparent);
 }
 .page-progress input {
   position: absolute;
@@ -17,36 +18,24 @@
   touch-action: pan-y;
   cursor: ew-resize;
 }
-.page-progress::before, .page-progress::after, .chapter-preview {
+.page-wave, .page-spark, .chapter-preview {
   position: absolute;
   pointer-events: none;
 }
-.page-progress::before {
-  content: "";
-  inset: 0 0 auto;
-  height: 3px;
-  background:
-    linear-gradient(90deg, #e74723, var(--accent) 65%, #ff9561 96%, #ffe1a7) left / var(--position) 100% no-repeat,
-    #353331;
+.page-wave { inset: 0 }
+.wave-fill { width: var(--position) }
+.page-spark {
+  width: 19px;
+  top: 10px;
+  left: clamp(10px, var(--position), 100% - 10px);
+  translate: -50% -50%;
+  fill: #fff0ca;
+  filter: drop-shadow(0 0 2px #ff6024) drop-shadow(0 0 6px #ff572e);
 }
-.page-progress::after {
-  content: "";
-  top: 2px;
-  left: clamp(5px, var(--position), 100% - 5px);
-  translate: -50% -35%;
-  width: 9px;
-  height: 9px;
-  background: #fff2ce;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #ff703d, 0 0 12px #ff572ebf, -12px 0 20px 3px #ff572e4d;
-}
-.moving .page-progress::after { transition: scale .22s var(--ease), box-shadow .22s }
-.page-progress:is(:active,:has(:focus-visible))::after {
-  scale: 1.35;
-  box-shadow: 0 0 0 2px #ff703d, 0 0 0 5px #ff7b4233, 0 0 15px #ff572ebf;
-}
+.moving .page-spark { rotate: var(--spin); transition: scale .25s var(--ease) }
+.page-progress:is(:active,:has(:focus-visible)) .page-spark { scale: 1.25 }
 .chapter-preview {
-  top: 1.4rem;
+  top: 1.65rem;
   width: 10.75rem;
   margin-left: -5.375rem;
   left: clamp(6rem, var(--preview), 100% - 6rem);
@@ -66,11 +55,7 @@
 @media (hover: hover) {
   .page-progress:hover .chapter-preview { opacity: 1; translate: none }
 }
-.page-progress:is(:active,:has(:focus-visible))::before { height: 6px }
 .name-period:disabled { cursor: default }
-@media (pointer: coarse) {
-  .page-progress { height: 20px }
-}
 :is(#work, #about, #experience, #credentials, #viewer) { position: relative; isolation: isolate }
 :is(#work, #about, #experience, #credentials, #viewer)::before {
   content: "";
@@ -107,8 +92,9 @@
   transition: transform .45s var(--ease);
 }
 .project-choices button {
-  text-align: left;
+  text-align: center;
   display: flex;
+  justify-content: center;
   align-items: baseline;
   gap: clamp(.55rem,1.25vw,1.4rem);
   padding-block: 1.3rem;
@@ -754,9 +740,18 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .timeline .role-results { flex-wrap: wrap; gap: 1rem }
 }
 @media (max-width: 760px) {
-  .project-choices button { display: block; font-size: clamp(.86rem,3.4vw,1.3rem); line-height: 1.25; padding: .6rem .2rem 1rem 0; text-wrap: balance }
-  .project-choices button span { display: block; margin-bottom: .6rem; font-size: .68rem }
-  .project-choices { margin-block: 2rem 1.45rem; align-items: start }
+  .project-choices { margin-block: 2rem 1.45rem }
+  .project-choices button {
+    display: grid;
+    grid-template: auto 2.5em / minmax(0, 1fr);
+    align-items: center;
+    gap: .38rem;
+    padding: .6rem 4% .85rem;
+    font-size: clamp(.82rem,3.4vw,1.3rem);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .project-choices button span { font-size: .68rem }
   .explorer .project:not([hidden]), .case-opening, .case-story, .timeline .role, .constellation:not([hidden]) { grid-template-columns: minmax(0,1fr); gap: 1.55rem }
   .explorer .project-image, .case-opening .project-image { aspect-ratio: 1.65 }
   .explorer .studio .mockup { width: 75% }

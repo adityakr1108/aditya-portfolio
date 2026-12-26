@@ -86,7 +86,7 @@ html.lenis, html.lenis body { height: auto }
 .quick-nav:not([hidden]) {
   position: fixed;
   z-index: 8;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(25px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -416,6 +416,9 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   transition: color .24s;
 }
 .disciplines button[aria-pressed=true] { color: var(--fg) }
+@media (hover: hover) {
+  .disciplines button[aria-pressed=false]:hover { color: #bbb8b5 }
+}
 .disciplines button::before {
   content: "";
   position: absolute;

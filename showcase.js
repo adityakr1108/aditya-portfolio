@@ -464,6 +464,7 @@
   });
 
   const meter = document.querySelector('.page-progress');
+  const ribbon = meter.querySelector('#wave-ribbon');
   const slider = meter.querySelector('input');
   const preview = meter.querySelector('.chapter-preview');
   const chapters = [...document.querySelectorAll('#menu nav a')].map(link => ({
@@ -483,6 +484,8 @@
   function measureProgress() {
     const ratio = Math.min(1, Math.max(0, scrollY / (distance || 1)));
     meter.style.setProperty('--position', ratio * 100 + '%');
+    meter.style.setProperty('--spin', ratio * 1080 + 'deg');
+    if (moving) ribbon.setAttribute('patternTransform', `translate(${-ratio * 576} 0)`);
     slider.value = Math.round(ratio * 1000);
     slider.setAttribute('aria-valuetext', chapterAt(ratio));
     if (!hovering) previewAt(ratio);

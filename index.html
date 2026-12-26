@@ -175,6 +175,32 @@
 
     <div class="page-progress" hidden>
       <input type="range" min="0" max="1000" value="0" aria-label="Page position">
+      <svg class="page-wave" width="100%" height="22" aria-hidden="true">
+        <defs>
+          <pattern id="wave-ribbon" width="144" height="22" patternUnits="userSpaceOnUse">
+            <g fill="none" stroke="white">
+              <path d="M0 10 C24 3 48 3 72 10 S120 17 144 10" stroke-width="1.6"/>
+              <path d="M0 10 C24 17 48 17 72 10 S120 3 144 10" stroke-width="1.2" opacity=".55"/>
+              <path d="M0 10 C24 7 48 7 72 10 S120 13 144 10" opacity=".32"/>
+            </g>
+          </pattern>
+          <mask id="wave-shape">
+            <rect width="100%" height="22" fill="url(#wave-ribbon)"/>
+          </mask>
+          <linearGradient id="wave-heat">
+            <stop stop-color="#ff5429"/>
+            <stop offset=".74" stop-color="#ff7545"/>
+            <stop offset="1" stop-color="#ffcb85"/>
+          </linearGradient>
+        </defs>
+        <g mask="url(#wave-shape)">
+          <rect width="100%" height="22" fill="#514943"/>
+          <rect class="wave-fill" height="22" fill="url(#wave-heat)"/>
+        </g>
+      </svg>
+      <svg class="page-spark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 0C13.5 9 15 10.5 24 12C15 13.5 13.5 15 12 24C10.5 15 9 13.5 0 12C9 10.5 10.5 9 12 0Z"/>
+      </svg>
       <span class="chapter-preview" aria-hidden="true"></span>
     </div>
     <section class="section wrap" id="experience" aria-labelledby="experience-title">

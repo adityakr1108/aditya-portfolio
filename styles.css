@@ -752,7 +752,7 @@ footer { position: relative; height: clamp(300px,40vw,740px); display: grid; ali
 .sun::after { content:""; position:absolute; inset: 39% -2% 0; background: linear-gradient(#ff5e2d,#da3110 22%,#101010 65%); filter: blur(clamp(25px,4vw,68px)) }
 footer .wrap { padding-block: clamp(2rem,4vw,4.5rem); text-shadow: 0 1px 7px #000 }
 .socials { gap: clamp(1rem,2vw,2.1rem) }
-.launch-badge { display: inline-flex; align-items: center; max-width: 100%; }
+.launch-badge { position: absolute; right: max(1rem, calc((100vw - 1440px) / 2)); bottom: 1.5rem; display: inline-flex; align-items: center; max-width: 100%; z-index: 2; }
 .launch-badge img { display: block; width: min(255px,100%); height: auto; }
 footer a:hover { text-decoration: underline; text-underline-offset: .35em }
 
@@ -838,7 +838,7 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .awards { margin-top: 0; padding-bottom: 4rem; gap: .75rem }
   .awards > *, .awards > :nth-child(n) { width: 100%; margin: 0; max-width: none }
   .awards strong { margin-top: 1rem }
-  footer .wrap { flex-wrap: wrap; row-gap: 1.4rem; padding-bottom: 1.5rem }
+  footer .wrap { flex-wrap: wrap; row-gap: 1.4rem; padding-bottom: 5.5rem }
   .socials { width: 100%; order: -1; justify-content: center; gap: 1.7rem }
 }
 @media (max-width: 460px) {

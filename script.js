@@ -546,11 +546,20 @@ function animatePage() {
       onUpdate: () => { count.textContent = Math.round(value.number); }
     });
   }
-  const timeline = document.querySelector('.timeline');
-  gsap.fromTo(timeline, { '--timeline': 0 }, {
-    '--timeline': 1, ease: 'none',
-    scrollTrigger: { trigger: timeline, start: 'top 62%', end: 'bottom 62%', scrub: .28 }
-  });
+  for (const role of document.querySelectorAll('.timeline .role')) {
+    gsap.fromTo(role, { '--role-progress': 0 }, {
+      '--role-progress': 1, ease: 'none',
+      scrollTrigger: { trigger: role, start: 'top 35%', end: 'bottom 35%', scrub: true }
+    });
+  }
+  // Showcase adds the decorative cut markers after the main script starts.
+  // Animating the role's inherited value also covers markers added later.
+  for (const role of document.querySelectorAll('.timeline .role + .role')) {
+    gsap.fromTo(role, { '--cut': 0 }, {
+      '--cut': 1, ease: 'none',
+      scrollTrigger: { trigger: role, start: 'top 39%', end: 'top 31%', scrub: true }
+    });
+  }
   const cycle = document.querySelector('.cycle');
   const swap = gsap.timeline({
     repeat: -1, scrollTrigger: { trigger: cycle, toggleActions: 'play pause resume pause' }

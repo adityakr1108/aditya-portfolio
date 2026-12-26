@@ -239,7 +239,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .flow-head { gap: .7rem; margin-bottom: .8rem }
   .flow-choices { gap: .25rem }
   #pocketful .flow-choices { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
-  .flow-choices button { min-height: 42px; padding: .5rem .75rem }
+  .flow-choices button { min-height: 44px; padding: .5rem .75rem; white-space: normal; line-height: 1.25 }
   .flow-inspector { flex-direction: column; align-items: stretch; padding: 1rem }
   .payload-readout { grid-template-columns: 1fr; padding: .85rem }
   .flow-controls { justify-content: flex-end }
@@ -320,29 +320,67 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .skill-story a { display: inline-block; padding-block: .8rem }
 .constellation + dl { border-top: 1px solid var(--line); padding-top: 1.9rem }
 
-/* The line grows along the chronological entries as they scroll into view. */
+/* Each role has its own rail, with an open gap before the next entry. */
 .timeline {
   --line-inset: clamp(26px,2.75vw,46px);
   --timeline-gutter: calc(2 * var(--line-inset) + clamp(1.2rem,2.75vw,3rem));
-  --role-inset: clamp(2rem,4.3vw,5rem);
-  --timeline: 1;
+  --role-inset: clamp(2rem, 4.3vw, 5rem);
+  --rail-width: 2px;
+  --rail-axis: calc(var(--line-inset) - var(--timeline-gutter));
+  --cut: 0;
   position: relative;
   padding-left: var(--timeline-gutter);
 }
-.timeline::before, .timeline::after {
+.timeline .role { position: relative; column-gap: 4vw; row-gap: 2rem }
+.timeline .role::before, .timeline .role::after {
   position: absolute;
   content: "";
-  width: 2px;
-  left: var(--line-inset);
-  inset-block: var(--role-inset) 0;
+  width: var(--rail-width);
+  left: var(--rail-axis);
+  inset-block: 1rem .95rem;
+  translate: -50% 0;
+  border-radius: 1px;
   background: #353535;
+  pointer-events: none;
 }
-.timeline::after {
+.timeline .role:first-child::before, .timeline .role:first-child::after { top: var(--role-inset) }
+.timeline .role:last-child::before, .timeline .role:last-child::after { bottom: 0 }
+.timeline .role::after {
   background: var(--accent);
-  transform: scaleY(var(--timeline));
+  transform: scaleY(var(--role-progress, 0));
   transform-origin: center top;
 }
-.timeline .role { position: relative; column-gap: 4vw; row-gap: 2rem }
+.timeline-cut {
+  --spark: min(calc(var(--cut) * 2), calc((1 - var(--cut)) * 2));
+  position: absolute;
+  top: 0;
+  left: var(--rail-axis);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.9rem;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.timeline-cut::before, .timeline-cut::after {
+  content: "";
+  grid-area: 1 / 1;
+  border-radius: 2px;
+}
+.timeline-cut::before {
+  width: var(--rail-width);
+  height: .55rem;
+  background: #69615d;
+  rotate: 32deg;
+}
+.timeline-cut::after {
+  width: 5px;
+  height: 5px;
+  background: #ffbd94;
+  box-shadow: 0 0 8px 2px #ff572e;
+  opacity: var(--spark);
+  transform: translate(calc((.5 - var(--cut)) * 12px), calc((var(--cut) - .5) * 26px)) rotate(32deg) scale(var(--spark));
+}
 .timeline .role-sidebar { align-self: stretch; min-width: 0; z-index: 2 }
 .timeline .role-identity { position: relative }
 @media (min-width: 761px) and (min-height: 520px) {
@@ -406,7 +444,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   font-size: clamp(1.35rem,2.3vw,2.4rem);
 }
 .role-system summary::-webkit-details-marker { display: none }
-.role-system summary span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid #555; border-radius: 50% }
+.role-system summary span { display: grid; place-items: center; flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; border: 1px solid #555; border-radius: 50% }
 .role-system summary span::before { content: '+'; font: 1.5rem/1 Arial; transition: transform .3s }
 .role-system[open] summary span::before { transform: rotate(45deg) }
 .role-system summary:is(:focus-visible,:hover) span { background: var(--fg); color: var(--bg) }
@@ -570,8 +608,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .case-opening { padding-block: 1.6rem }
   .case-story { gap: 1.5rem }
   .case-story p, #viewer .project-notes { font-size: .93rem }
-  .timeline { --line-inset: 19px; --timeline-gutter: 3.25rem }
-  .timeline::before, .timeline::after { width: 1px }
+  .timeline { --line-inset: 19px; --timeline-gutter: 3.25rem; --rail-width: 1px }
   .company-mark { box-shadow: 0 0 0 5px var(--bg) }
   .role-system { padding-block: .4rem }
   .role-system summary { font-size: 1.35rem }

@@ -212,6 +212,12 @@
   const examples = ['Backend workflows', 'Data pipeline', 'Research dashboard'];
   const roles = [...document.querySelectorAll('.role')];
   roles.forEach((role,i) => {
+    if (i > 0) {
+      const cut = document.createElement('span');
+      cut.className = 'timeline-cut';
+      cut.setAttribute('aria-hidden', 'true');
+      role.prepend(cut);
+    }
     const rail = document.createElement('div');
     rail.className = 'company-rail';
     rail.setAttribute('aria-hidden', 'true');

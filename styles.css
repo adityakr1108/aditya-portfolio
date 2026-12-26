@@ -752,6 +752,8 @@ footer { position: relative; height: clamp(300px,40vw,740px); display: grid; ali
 .sun::after { content:""; position:absolute; inset: 39% -2% 0; background: linear-gradient(#ff5e2d,#da3110 22%,#101010 65%); filter: blur(clamp(25px,4vw,68px)) }
 footer .wrap { padding-block: clamp(2rem,4vw,4.5rem); text-shadow: 0 1px 7px #000 }
 .socials { gap: clamp(1rem,2vw,2.1rem) }
+.launch-badge { display: inline-flex; align-items: center; max-width: 100%; }
+.launch-badge img { display: block; width: min(255px,100%); height: auto; }
 footer a:hover { text-decoration: underline; text-underline-offset: .35em }
 
 @media (max-width: 950px) {

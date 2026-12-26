@@ -273,7 +273,7 @@
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
   }
-  const stepDuration = 4000;
+  const stepDuration = 3200;
   // Build connectors from the actual button edges after fonts or layout change.
   function drawWires(graph, columns) {
     const svg = graph.querySelector('.wires');
@@ -298,11 +298,11 @@
         const target = column.indexOf(to);
         const [kind] = graph.closest('flow-diagram').payloadAt(i, target);
         const glyph = `<circle r="11"/><path transform="translate(-6.5 -6.5) scale(.542)" d="${paths[kind]}"/>`;
-        wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${target}">
+        const alternate = target > 0 || columns[i].indexOf(from) > 0;
+        wires.push(`<g class="${alternate ? 'alternate' : ''}" data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${target}">
           <path d="${d}"/><path d="${tip}"/>
-          <g class="payload-marker payload-still" transform="translate(${(x + u) / 2} ${(y + v) / 2})">${glyph}</g>
-          <g class="payload-marker payload-moving">${glyph}<animateMotion path="${d}" begin="indefinite" dur="${stepDuration}ms"
-            calcMode="linear" keyPoints=".16;.84;.84" keyTimes="0;.78;1" fill="freeze"/></g>
+          <path class="wire-trail" d="${d}" pathLength="1"/>
+          <g class="payload-marker">${glyph}</g>
         </g>`);
       }
     });
@@ -324,6 +324,12 @@
           </div>
         </div>
         <div class="flow-body">
+          <div class="flow-controls">
+            <label hidden><input type="checkbox" checked> Compare paths</label>
+            <button type="button" class="trace" aria-pressed="false">Play flow</button>
+            <button type="button" class="step-back" aria-label="Previous step">←</button>
+            <button type="button" class="step-next" aria-label="Next step">→</button>
+          </div>
           <div class="flow-graph"></div>
           <div class="payload-readout" aria-live="polite" aria-atomic="true">
             <div class="payload-route">
@@ -347,14 +353,17 @@
                 <strong></strong><p></p>
               </div>
             </div>
-            <div class="flow-controls">
-              <button type="button" class="trace" aria-pressed="false">Play flow</button>
-              <button type="button" class="step-back" aria-label="Previous step">←</button>
-              <button type="button" class="step-next" aria-label="Next step">→</button>
-            </div>
           </div>
         </div>`;
       this.graph = this.querySelector('.flow-graph');
+      this.compare = this.querySelector('.flow-controls input');
+      this.compare.onchange = () => {
+        this.pause();
+        this.select(this.route[this.index]);
+      };
+      this.sample = this.querySelector('.payload-readout');
+      this.secondSample = this.sample.cloneNode(true);
+      this.sample.after(this.secondSample);
       this.play = this.querySelector('.trace');
       this.choices = [...this.querySelectorAll('.flow-choices button')];
       this.choices.forEach((button,i) => {
@@ -363,23 +372,19 @@
       this.querySelector('.step-back').onclick = () => this.step(-1);
       this.querySelector('.step-next').onclick = () => this.step(1);
       this.play.onclick = () => {
-        if (this.timer) {
+        if (this.playing) {
           this.pause();
           return;
         }
         if (this.index === this.columns.length - 1) this.select(this.route[0]);
+        this.playing = true;
         this.classList.add('tracing');
         this.play.setAttribute('aria-pressed','true');
         this.play.textContent = 'Pause';
-        this.highlightRoute();
-        this.timer = setInterval(() => {
-          this.select(this.route[this.index + 1]);
-          if (this.index === this.columns.length - 1) this.pause();
-        }, stepDuration);
+        this.runStep();
       };
       this.observer = new ResizeObserver(() => drawWires(this.graph, this.columns));
       this.visibility = new IntersectionObserver(([entry]) => {
-        this.classList.toggle('on-screen',entry.isIntersecting);
         if (!entry.isIntersecting) this.pause();
       });
       this.visibility.observe(this);
@@ -411,12 +416,15 @@
           button.info = data;
           button.innerHTML = `<span class="node-icon">${icon(data.icon)}</span>
             <span><strong>${data.title}</strong><small>${data.note}</small></span>`;
-          const choose = () => { this.pause(); this.select(button); };
+          const choose = () => {
+            this.pause();
+            if (this.columns[index].length > 1) this.compare.checked = false;
+            this.select(button);
+          };
           button.onclick = choose;
-          button.onfocus = () => { if (button.matches(':focus-visible')) choose(); };
           // Scrolling a diagram under a stationary mouse should not change its step.
           button.onpointermove = event => {
-            if (!this.timer && event.pointerType === 'mouse' && button.getAttribute('aria-pressed') !== 'true') {
+            if (!this.playing && this.compare.parentElement.hidden && event.pointerType === 'mouse' && button.getAttribute('aria-pressed') !== 'true') {
               this.select(button);
             }
           };
@@ -426,29 +434,47 @@
         });
       });
       this.route = this.columns.map(column => column[0]);
+      this.compare.checked = this.columns.some(column => column.length > 1);
+      this.compare.parentElement.hidden = !this.compare.checked;
       this.observer.observe(this.graph);
       this.select(this.route[0]);
       drawWires(this.graph,this.columns);
     }
     select(button) {
+      this.elapsed = 0;
       this.index = button.stepIndex;
       this.route[this.index] = button;
+      const comparing = this.compare.checked;
+      this.classList.toggle('comparing', comparing);
       for (const item of this.columns.flat()) {
-        item.setAttribute('aria-pressed',String(item === button));
-        item.classList.toggle('visited', item.stepIndex < this.index && this.route[item.stepIndex] === item);
+        item.setAttribute('aria-pressed',String(item === button || (comparing && item.stepIndex === this.index)));
+        item.classList.toggle('visited', item.stepIndex < this.index && (comparing || this.route[item.stepIndex] === item));
       }
       this.highlightRoute();
       this.querySelector('.step-index').textContent = '0' + (this.index+1) + ' / 0' + this.columns.length;
-      this.querySelector('.step-readout strong').textContent = button.info.title;
-      this.querySelector('.step-readout > div > p').textContent = button.info.description;
-      const next = this.route[this.index + 1];
-      const handoff = next ? this.index : this.index - 1;
-      const target = next ?? button;
-      const [kind, label, fields] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(target));
-      const payload = this.querySelector('.payload-readout');
+      const current = comparing ? this.columns[this.index] : [button];
+      this.querySelector('.step-readout strong').textContent = current.map(item => item.info.title).join(' or ');
+      this.querySelector('.step-readout > div > p').textContent = current.map(item => item.info.description).join(' ');
+      const handoff = Math.min(this.index, this.columns.length - 2);
+      const sources = this.columns[handoff];
+      const targets = this.columns[handoff + 1];
+      // Only show two cards when the alternative paths actually carry different samples.
+      const paired = comparing && Array.isArray(this.handoffs[handoff][0]);
+      this.secondSample.hidden = !paired;
+      if (paired) {
+        this.showSample(this.sample, handoff, sources, [targets[0]]);
+        this.showSample(this.secondSample, handoff, sources, [targets[1]]);
+      } else {
+        this.showSample(this.sample, handoff, comparing ? sources : [this.route[handoff]],
+          comparing ? targets : [this.route[handoff + 1]]);
+      }
+      if (!this.playing) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
+    }
+    showSample(payload, handoff, sources, targets) {
+      const [kind, label, fields] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(targets[0]));
       payload.dataset.kind = kind;
-      payload.querySelector('.payload-from').textContent = this.route[handoff].info.title;
-      payload.querySelector('.payload-to').textContent = target.info.title;
+      payload.querySelector('.payload-from').textContent = sources.map(node => node.info.title).join(' or ');
+      payload.querySelector('.payload-to').textContent = targets.map(node => node.info.title).join(' or ');
       payload.querySelector('.payload-icon').innerHTML = icon(kind);
       payload.querySelector('b').textContent = label;
       payload.querySelector('.payload-fields').replaceChildren(...Object.entries(fields).map(([field, value]) => {
@@ -460,23 +486,60 @@
         row.append(key, sample);
         return row;
       }));
-      if (!this.timer) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
     }
     payloadAt(stage, target) {
       const payload = this.handoffs[stage];
       return Array.isArray(payload[0]) ? payload[target] : payload;
     }
     highlightRoute() {
+      this.transfers = [];
       for (const wire of this.graph.querySelectorAll('g[data-stage]')) {
         const i = Number(wire.dataset.stage);
-        const onRoute = this.columns[i][wire.dataset.from] === this.route[i]
-          && this.columns[i+1][wire.dataset.to] === this.route[i+1];
+        const onRoute = this.compare.checked || (this.columns[i][wire.dataset.from] === this.route[i]
+          && this.columns[i+1][wire.dataset.to] === this.route[i+1]);
         wire.classList.toggle('next-wire', onRoute && i === this.index);
         wire.classList.toggle('passed', onRoute && i < this.index);
+        if (onRoute && i === this.index) {
+          const path = wire.firstElementChild;
+          this.transfers.push({
+            path, length: path.getTotalLength(), marker: wire.querySelector('.payload-marker'),
+            trail: wire.querySelector('.wire-trail')
+          });
+        }
       }
-      if (this.classList.contains('tracing') && document.documentElement.classList.contains('moving')) {
-        this.graph.querySelector('.next-wire animateMotion')?.beginElement();
+      this.positionMarkers();
+    }
+    positionMarkers() {
+      const moving = document.documentElement.classList.contains('moving') && (this.playing || this.elapsed);
+      const progress = moving ? Math.min(1, this.elapsed / (stepDuration * .92)) : .5;
+      for (const {path, length, marker, trail} of this.transfers) {
+        if (!length) continue;
+        // Leave room for the glyph at each port, particularly where paths converge.
+        const inset = Math.min(.35, Math.max(13 / length, this.transfers.length > 1 ? .18 : 0));
+        const fraction = inset + (1 - 2 * inset) * progress;
+        const point = path.getPointAtLength(length * fraction);
+        marker.setAttribute('transform', `translate(${point.x} ${point.y})`);
+        trail.style.strokeDashoffset = .3 - fraction;
       }
+    }
+    runStep() {
+      const start = performance.now() - this.elapsed;
+      const advance = () => {
+        this.select(this.route[this.index + 1]);
+        if (this.index === this.columns.length - 1) this.pause();
+        else this.runStep();
+      };
+      if (!document.documentElement.classList.contains('moving')) {
+        this.timeout = setTimeout(advance, stepDuration);
+        return;
+      }
+      const tick = () => {
+        this.elapsed = performance.now() - start;
+        if (this.elapsed >= stepDuration) return advance();
+        this.positionMarkers();
+        this.frame = requestAnimationFrame(tick);
+      };
+      tick();
     }
     step(offset) {
       this.pause();
@@ -484,9 +547,10 @@
     }
     pause() {
       this.classList.remove('tracing');
-      clearInterval(this.timer);
-      this.timer = null;
-      this.play.textContent = this.columns && this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
+      cancelAnimationFrame(this.frame);
+      clearTimeout(this.timeout);
+      this.playing = false;
+      this.play.textContent = this.elapsed ? 'Resume' : this.columns && this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
       this.play.setAttribute('aria-pressed','false');
     }
   }

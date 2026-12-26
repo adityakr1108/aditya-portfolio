@@ -76,7 +76,7 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="name">
       <div class="hero-copy">
-        <h1 id="name"><span class="given-name">Adit<span>ya</span></span> <span class="family-name">Kumar</span></h1>
+        <h1 id="name" aria-label="Aditya Kumar"><span class="given-name">Adit<span>ya</span></span> <span class="family-name">Kumar<button class="name-period" type="button" aria-label="Replay name animation" title="Replay name animation"></button></span></h1>
         <div class="portrait-wrap">
           <a class="portrait" href="#about" aria-label="About Aditya Kumar">
             <span class="portrait-art">
@@ -173,7 +173,11 @@
       </div>
     </section>
 
-    <div class="page-progress" aria-hidden="true"></div>
+    <div class="page-progress" hidden>
+      <input type="range" min="0" max="1000" value="0" aria-label="Page position">
+      <span class="chapter-ticks" aria-hidden="true"></span>
+      <span class="chapter-preview" aria-hidden="true"></span>
+    </div>
     <section class="section wrap" id="experience" aria-labelledby="experience-title">
       <h2 class="divider" id="experience-title">Experience &amp; education</h2>
       <dl class="stats" aria-label="Engineering impact">

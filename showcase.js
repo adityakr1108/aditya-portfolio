@@ -220,10 +220,13 @@
     }
     const rail = document.createElement('div');
     rail.className = 'company-rail';
-    rail.setAttribute('aria-hidden', 'true');
-    rail.innerHTML = `<div class="company-anchor"><span class="company-mark">
+    const next = roles[i+1] ?? document.querySelector('#work');
+    const destination = next.querySelector('h3, h2').textContent.trim();
+    rail.innerHTML = `<button type="button" class="company-anchor" aria-label="Next · ${destination}">
+      <span class="company-mark">
       <img src="assets/marks/${marks[i]}" loading="lazy" alt="">
-    </span></div>`;
+      </span><span class="role-jump" aria-hidden="true">↓ ${destination}</span></button>`;
+    rail.querySelector('button').onclick = () => goTo(next);
     role.prepend(rail);
     // Constrain the sticky identity to the text row, above the full-width diagram.
     const identity = role.querySelector('.role-identity');
@@ -250,9 +253,15 @@
   let currentRole;
   function highlightRole() {
     const line = innerHeight * .35;
-    const active = roles.find(role => {
-      const rect = role.getBoundingClientRect();
-      return rect.top <= line && rect.bottom > line;
+    const positions = roles.map(role => role.getBoundingClientRect());
+    const active = roles[positions.findIndex(rect => rect.top <= line && rect.bottom > line)];
+    roles.forEach((role, i) => {
+      const { top, height } = positions[i];
+      const progress = Math.min(1, Math.max(0, (line - top) / height));
+      if (role.progress !== progress) {
+        role.progress = progress;
+        role.style.setProperty('--role-progress', progress);
+      }
     });
     if (active === currentRole) return;
     currentRole?.classList.remove('is-current');
@@ -455,12 +464,55 @@
   });
 
   const meter = document.querySelector('.page-progress');
-  function measureProgress() {
-    const distance = root.scrollHeight - innerHeight;
-    meter.style.transform = 'scaleX(' + (distance > 0 ? Math.min(1,Math.max(0,scrollY/distance)) : 0) + ')';
+  const slider = meter.querySelector('input');
+  const preview = meter.querySelector('.chapter-preview');
+  const ticks = meter.querySelector('.chapter-ticks');
+  const chapters = [...document.querySelectorAll('#menu nav a')].map(link => ({
+    target: document.querySelector(link.hash),
+    title: link.querySelector('.roll-inner').dataset.title,
+    tick: ticks.appendChild(document.createElement('i'))
+  }));
+  let distance = 0;
+  let hovering = false;
+  function chapterAt(ratio) {
+    const chapter = chapters.findLast(item => item.start <= ratio) ?? chapters[0];
+    return chapter.title + ' · ' + Math.round(ratio * 100) + '%';
   }
+  function previewAt(ratio) {
+    preview.textContent = chapterAt(ratio);
+    preview.style.setProperty('--preview', ratio * 100 + '%');
+  }
+  function measureProgress() {
+    const ratio = Math.min(1, Math.max(0, scrollY / (distance || 1)));
+    meter.style.setProperty('--position', ratio * 100 + '%');
+    slider.value = Math.round(ratio * 1000);
+    slider.setAttribute('aria-valuetext', chapterAt(ratio));
+    if (!hovering) previewAt(ratio);
+  }
+  function measureChapters() {
+    distance = Math.max(0, root.scrollHeight - innerHeight);
+    for (const chapter of chapters) {
+      const y = chapter.target.getBoundingClientRect().top + scrollY;
+      chapter.start = Math.min(1, Math.max(0, y / (distance || 1)));
+      chapter.tick.style.left = chapter.start * 100 + '%';
+    }
+    measureProgress();
+  }
+  meter.hidden = false;
+  slider.addEventListener('input', () => {
+    const ratio = slider.valueAsNumber / 1000;
+    if (smoothScroll) smoothScroll.scrollTo(distance * ratio, { immediate: true });
+    else window.scrollTo(0, distance * ratio);
+    previewAt(ratio);
+  });
+  slider.addEventListener('pointermove', event => {
+    hovering = event.pointerType === 'mouse';
+    if (hovering) previewAt(Math.max(0, Math.min(1, event.clientX / meter.clientWidth)));
+  });
+  slider.addEventListener('pointerleave', () => { hovering = false; measureProgress(); });
   window.addEventListener('scroll',measureProgress,{ passive:true });
-  new ResizeObserver(measureProgress).observe(document.body);
-  measureProgress();
+  window.addEventListener('resize',measureChapters);
+  new ResizeObserver(measureChapters).observe(document.body);
   refreshLayout();
+  measureChapters();
 })();

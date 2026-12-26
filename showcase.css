@@ -1,14 +1,72 @@
 /* Section treatments share the masthead's existing colors and type. */
 .accent { color: var(--accent) }
 .page-progress {
+  --position: 0%;
   position: fixed;
   z-index: 9;
   inset: 0 0 auto;
-  height: 3px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
+  height: 16px;
+}
+.page-progress input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.page-progress::before, .page-progress::after, .chapter-ticks, .chapter-preview {
+  position: absolute;
   pointer-events: none;
+}
+.page-progress::before {
+  content: "";
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--position), #353331 var(--position));
+}
+.page-progress::after {
+  content: "";
+  top: 0;
+  left: clamp(6px, var(--position), 100% - 6px);
+  translate: -50% -30%;
+  width: 9px;
+  height: 9px;
+  background: #ffd6ad;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 12px #ff572e99;
+}
+.chapter-ticks { inset: 0; overflow: hidden }
+.chapter-ticks i { position: absolute; width: 2px; height: 7px; background: #bbb5b0; border-inline: 1px solid #101010; box-sizing: content-box }
+.chapter-ticks i:first-child { display: none }
+.chapter-preview {
+  top: 1.4rem;
+  width: 10.75rem;
+  margin-left: -5.375rem;
+  left: clamp(6rem, var(--preview), 100% - 6rem);
+  text-align: center;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  padding: .48rem;
+  background: #201d1b;
+  border: 1px solid #614439;
+  border-radius: 2rem;
+  box-shadow: 0 4px 12px #0004;
+  opacity: 0;
+  translate: 0 -6px;
+}
+.moving .chapter-preview { transition: opacity .16s, translate .22s var(--ease) }
+.page-progress:is(:active,:has(:focus-visible)) .chapter-preview { opacity: 1; translate: none }
+@media (hover: hover) {
+  .page-progress:hover .chapter-preview { opacity: 1; translate: none }
+}
+.page-progress:is(:active,:has(:focus-visible))::before { height: 6px }
+.name-period:disabled { cursor: default }
+@media (pointer: coarse) {
+  .page-progress { height: 20px }
 }
 :is(#work, #about, #experience, #credentials, #viewer) { position: relative; isolation: isolate }
 :is(#work, #about, #experience, #credentials, #viewer)::before {
@@ -124,6 +182,42 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   background: #151515;
   overflow: hidden;
 }
+.flow-controls { flex-wrap: wrap; justify-content: flex-end; padding: .65rem 3%; border-bottom: 1px solid var(--line) }
+.flow-controls label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  min-height: 42px;
+  margin-right: auto;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.flow-controls input {
+  appearance: none;
+  margin: 0;
+  width: 31px;
+  height: 18px;
+  border-radius: 20px;
+  border: 1px solid #676462;
+  background: #302e2d;
+  cursor: pointer;
+}
+.flow-controls input::before {
+  content: "";
+  display: block;
+  margin: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.flow-controls input:checked { background: #a73c20; border-color: #ff825f }
+.flow-controls input:checked::before { translate: 13px 0 }
+.moving .flow-controls input::before { transition: translate .2s var(--ease) }
+.flow-controls input:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px }
+@media (forced-colors: active) {
+  .flow-controls input { appearance: auto }
+}
 .flow-graph {
   display: flex;
   align-items: center;
@@ -177,12 +271,18 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: none; stroke: #66615d; stroke-width: 1.3; stroke-linecap: round }
 .wires .passed { stroke: #a45e48 }
 .wires .next-wire { stroke: #f68d6e }
+.comparing .alternate.next-wire { stroke: #80dace }
+.comparing .alternate.passed { stroke: #50827d }
+.comparing .alternate .payload-marker { stroke: #c8fff2; filter: drop-shadow(0 0 5px #80dace60) }
+.comparing .alternate .payload-marker circle { fill: #152b29; stroke: #80dace }
+.comparing .node:nth-child(2)[aria-pressed=true] { border-color: #67b8aa; background: #172724 }
+.comparing .node:nth-child(2):is([aria-pressed=true],.visited) .node-icon { background: #80dace18; color: #80dace }
+.comparing .node:nth-child(2):is([aria-pressed=true],.visited) img { filter: brightness(0) saturate(100%) invert(85%) sepia(23%) saturate(656%) hue-rotate(116deg) }
 .payload-marker { display: none; stroke: #ffd0c1 }
 .payload-marker circle { fill: #301e19; stroke: #e98a6e }
-.payload-moving { filter: drop-shadow(0 0 5px #ff78465e) }
-.next-wire .payload-still { display: inline }
-.moving flow-diagram.tracing.on-screen .next-wire .payload-still { display: none }
-.moving flow-diagram.tracing.on-screen .next-wire .payload-moving { display: inline }
+.next-wire .payload-marker { display: inline; filter: drop-shadow(0 0 5px #ff78465e) }
+.wire-trail { display: none; stroke-width: 2.5; stroke-dasharray: .3 1 }
+.moving flow-diagram.tracing .next-wire .wire-trail { display: inline }
 .flow-inspector {
   justify-content: space-between;
   border-top: 1px solid var(--line);
@@ -207,6 +307,9 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .payload-readout[data-kind="file"] { --payload-accent: #ffd08c }
 .payload-readout[data-kind="database"] { --payload-accent: #a4d6ba }
 .payload-readout[data-kind="exchange"] { --payload-accent: #b5caff }
+.payload-readout[hidden] { display: none }
+.payload-readout:has(+ .payload-readout:not([hidden])) { --payload-accent: #ffab90 }
+.payload-readout + .payload-readout { --payload-accent: #80dace }
 .payload-route { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .65rem; padding: .6rem .75rem; border: 1px solid #353230; border-radius: .65rem; background: #1c1b1b }
 .payload-end { display: grid; gap: .18rem; overflow-wrap: anywhere }
 .payload-end:last-child { text-align: right }
@@ -254,8 +357,10 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .flow-choices button { min-height: 44px; padding: .5rem .75rem; white-space: normal; line-height: 1.25 }
   .flow-inspector { flex-direction: column; align-items: stretch; padding: 1rem }
   .payload-readout { grid-template-columns: 1fr; padding: .85rem }
-  .flow-controls { justify-content: flex-end }
-  .flow-controls .trace { margin-right: auto }
+  .flow-controls { gap: .35rem }
+  .flow-controls .trace { width: 90px }
+  .flow-controls label:not([hidden]) { font-size: .78rem; gap: .35rem }
+  .flow-controls label[hidden] + .trace { margin-right: auto }
   .flow-graph { flex-direction: column; gap: 2.45rem; padding: 1.3rem .8rem }
   .flow-stage { width: min(100%, 25rem); display: flex; justify-content: center; gap: .55rem }
   .node { max-width: 17rem; flex-direction: row; padding: .62rem .75rem; text-align: left }
@@ -265,7 +370,11 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   .step-readout { display: block; min-height: 7.7rem }
   .step-index { float: right; padding: .3rem 0 .1rem .5rem }
 }
-@container (max-width: 320px) {
+@container (max-width: 345px) {
+  .payload-fields div { grid-template-columns: minmax(0,.65fr) minmax(0,1.35fr) }
+  .payload-fields dt { overflow-wrap: anywhere }
+  .flow-controls label:not([hidden]) { flex-basis: 100%; min-height: 32px }
+  .flow-controls .trace { margin-right: auto }
   .flow-stage:has(> :nth-child(2)) .node { flex-direction: column; text-align: center }
 }
 
@@ -350,20 +459,23 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .timeline .role::before, .timeline .role::after {
   position: absolute;
   content: "";
-  width: var(--rail-width);
+  width: 13px;
   left: var(--rail-axis);
   inset-block: 1rem .95rem;
   translate: -50% 0;
   border-radius: 1px;
-  background: #353535;
   pointer-events: none;
+  background:
+    linear-gradient(currentColor,currentColor) center / var(--rail-width) 100% no-repeat,
+    repeating-linear-gradient(currentColor 0 1px,transparent 1px 60px),
+    repeating-linear-gradient(currentColor 0 1px,transparent 1px 12px) center / 6px 100% no-repeat;
+  color: #41403f;
 }
 .timeline .role:first-child::before, .timeline .role:first-child::after { top: var(--role-inset) }
 .timeline .role:last-child::before, .timeline .role:last-child::after { bottom: 0 }
 .timeline .role::after {
-  background: var(--accent);
-  transform: scaleY(var(--role-progress, 0));
-  transform-origin: center top;
+  color: #dc633e;
+  clip-path: inset(0 0 calc(100% - var(--role-progress, 0) * 100%) 0);
 }
 .timeline-cut {
   --spark: min(calc(var(--cut) * 2), calc((1 - var(--cut)) * 2));
@@ -409,20 +521,40 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   z-index: 2;
   pointer-events: none;
 }
-.company-anchor { position: relative }
+.company-anchor { position: relative; display: block; width: 100%; border-radius: 50%; pointer-events: auto }
 .moving .company-anchor { position: sticky; top: calc(35vh - var(--line-inset)) }
 .company-anchor::before {
   content: "";
   position: absolute;
   inset: -.4rem;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--accent),0 0 28px #ff572e2b;
+  padding: 2px;
+  background: conic-gradient(var(--accent) calc(var(--role-progress, 0) * 1turn), #48413e 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
   transition: opacity .25s;
   z-index: 3;
   pointer-events: none;
 }
 .timeline .is-current .company-anchor::before { opacity: 1 }
+.role-jump {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + .7rem);
+  translate: 0 -50%;
+  padding: .45rem .8rem;
+  background: #25201e;
+  border: 1px solid #ab573f;
+  border-radius: 2rem;
+  font-size: .8rem;
+  width: max-content;
+  max-width: min(17rem, 65vw);
+  pointer-events: none;
+  opacity: 0;
+}
+.moving .role-jump { transition: opacity .2s, transform .28s var(--ease); transform: translateX(-.6rem) }
+.timeline .company-anchor:is(:hover,:focus-visible) .role-jump { opacity: 1; transform: none }
+.timeline .role:has(.company-anchor:is(:hover,:focus-visible)) .company-rail { z-index: 4 }
 .timeline .date { transition: color .25s }
 .timeline .role:not(.is-current) .date { color: var(--muted) }
 .company-mark {

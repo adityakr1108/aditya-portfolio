@@ -489,21 +489,66 @@ document.querySelectorAll('details').forEach(detail => {
 });
 
 let impactShown = false;
-let nameRevealed = false;
+const nameHeading = document.querySelector('#name');
+const period = nameHeading.querySelector('.name-period');
+let nameAnimations = [];
+function finishName() {
+  nameAnimations.forEach(animation => animation.cancel());
+  nameAnimations = [];
+  nameHeading.classList.remove('name-reveal');
+  for (const letter of nameHeading.querySelectorAll('.letter')) letter.replaceWith(letter.textContent);
+  nameHeading.normalize();
+}
+function revealName() {
+  if (!moving || nameAnimations.length) return;
+  nameHeading.classList.add('name-reveal');
+  // Keep the original word spacing and restore the unsplit text after the entrance.
+  const walker = document.createTreeWalker(nameHeading, NodeFilter.SHOW_TEXT);
+  const parts = [];
+  const range = document.createRange();
+  const size = parseFloat(getComputedStyle(nameHeading).fontSize);
+  while (walker.nextNode()) {
+    const part = walker.currentNode;
+    if (!part.data.trim()) continue;
+    // Measure before splitting so the font's pair kerning survives inline blocks.
+    const widths = Array.from(part.data, (_, i) => {
+      range.setStart(part, i);
+      range.setEnd(part, i + 1);
+      return range.getBoundingClientRect().width / size;
+    });
+    parts.push({ part, widths });
+  }
+  let index = 0;
+  for (const { part, widths } of parts) {
+    part.replaceWith(...Array.from(part.data, (character, i) => {
+      const letter = document.createElement('i');
+      letter.className = 'letter';
+      letter.textContent = character;
+      letter.style.width = widths[i] + 'em';
+      const delay = index * 68 + (index >= 6 ? 105 : 0);
+      index++;
+      nameAnimations.push(letter.animate([
+        { opacity: 0, transform: 'translateY(.24em) rotate(5deg)', backgroundPositionX: '100%', color: '#ff754d' },
+        { opacity: 1, offset: .22, backgroundPositionX: '90%', color: '#ff926a' },
+        { transform: 'none', offset: .8, color: 'transparent' },
+        { opacity: 1, transform: 'none', backgroundPositionX: '0%', color: 'transparent' }
+      ], { duration: 860, delay, fill: 'both', easing: 'cubic-bezier(.28,.58,.28,1)' }));
+      return letter;
+    }));
+  }
+  const landing = period.animate([
+    { opacity: 0, transform: 'translateY(-.5em) scale(.5)' },
+    { opacity: 1, transform: 'scale(1.1,.87)', offset: .58 },
+    { transform: 'translateY(-.05em)', offset: .78 },
+    { opacity: 1, transform: 'none' }
+  ], { delay: 1150, duration: 520, fill: 'both', easing: 'ease-out' });
+  nameAnimations.push(landing);
+  landing.onfinish = finishName;
+}
+period.onclick = revealName;
 function animatePage() {
   const revealAt = (trigger, start = 'top 91%') => ({ trigger, start, once: true });
   if (scrollY < 10 && !location.hash) {
-    if (!nameRevealed) {
-      nameRevealed = true;
-      const name = document.querySelector('#name');
-      name.classList.add('name-reveal');
-      const lastName = name.querySelector('.family-name');
-      lastName.addEventListener('animationend', function finishReveal(event) {
-        if (event.animationName !== 'name-appear') return;
-        name.classList.remove('name-reveal');
-        lastName.removeEventListener('animationend', finishReveal);
-      });
-    }
     gsap.from('.intro', { y: 12, duration: .65, ease: 'power3.out', clearProps: 'transform' });
   }
   gsap.fromTo('.tiles', { yPercent: -3 }, {
@@ -546,12 +591,6 @@ function animatePage() {
       onUpdate: () => { count.textContent = Math.round(value.number); }
     });
   }
-  for (const role of document.querySelectorAll('.timeline .role')) {
-    gsap.fromTo(role, { '--role-progress': 0 }, {
-      '--role-progress': 1, ease: 'none',
-      scrollTrigger: { trigger: role, start: 'top 35%', end: 'bottom 35%', scrub: true }
-    });
-  }
   // Showcase adds the decorative cut markers after the main script starts.
   // Animating the role's inherited value also covers markers added later.
   for (const role of document.querySelectorAll('.timeline .role + .role')) {
@@ -584,9 +623,10 @@ function setMotion(enabled) {
   const available = window.gsap && window.ScrollTrigger;
   motionButton.hidden = !available;
   moving = Boolean(enabled && available);
+  period.disabled = !moving;
   root.classList.toggle('moving', moving);
   if (!moving) {
-    document.querySelector('#name').classList.remove('name-reveal');
+    finishName();
     document.querySelectorAll('flow-diagram').forEach(flow => flow.pause?.());
   }
   motionButton.setAttribute('aria-pressed', String(!moving));
@@ -615,4 +655,13 @@ function setMotion(enabled) {
 motionButton.addEventListener('click', () => setMotion(!moving));
 reducedMotion.addEventListener('change', () => setMotion(!reducedMotion.matches));
 setMotion(!reducedMotion.matches);
+if (moving) {
+  // A project deep link can put the hero off screen for the whole first visit.
+  const nameObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    nameObserver.disconnect();
+    revealName();
+  });
+  document.fonts.ready.then(() => nameObserver.observe(nameHeading));
+}
 document.fonts.ready.then(refreshLayout);

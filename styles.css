@@ -184,34 +184,44 @@ h1 {
 h1 > span { display: block; width: fit-content; white-space: nowrap }
 /* Align both ink edges and leave space between the crossbar of t and the y. */
 .given-name { margin-left: -.022em }
-.given-name span { margin-left: .028em }
+.given-name > span { margin-left: .028em }
 .family-name { margin-left: -.081em; font-weight: 535; letter-spacing: -.05em }
-.family-name::after {
-  content: "";
+.name-period {
+  position: relative;
   display: inline-block;
+  vertical-align: baseline;
   width: .134em;
   aspect-ratio: 1;
   margin-left: .055em;
   border-radius: 50%;
   background: var(--accent);
 }
-.moving .name-reveal > span { animation: name-appear .64s var(--ease) both }
-.moving .name-reveal .family-name { animation-delay: .13s }
-.moving .name-reveal .family-name::after { animation: name-period .27s .42s var(--ease) both }
-@keyframes name-appear {
-  from {
-    clip-path: inset(100% -.12em -.22em);
-    transform: translateY(clamp(8px, .1em, 20px));
-  }
-  to {
-    clip-path: inset(-.12em -.12em -.22em);
-    transform: translateY(0);
-  }
+.name-period::before, .name-period::after {
+  content: "";
+  position: absolute;
+  inset: min(-5px, 50% - 21px);
+  border-radius: 50%;
 }
-@keyframes name-period {
-  from { transform: scale(.8) }
-  60% { transform: scale(1.12) }
-  to { transform: scale(1) }
+.name-period::after {
+  inset: -28%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  scale: .65;
+  transition: scale .35s var(--ease), opacity .25s;
+}
+.moving .name-period:is(:hover,:focus-visible)::after { opacity: 1; scale: 1 }
+.moving .name-reveal .letter {
+  display: inline-block;
+  box-sizing: content-box;
+  font-style: normal;
+  padding: .12em;
+  margin: -.12em;
+  transform-origin: 50% 82%;
+  -webkit-text-stroke: 1px currentColor;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(115deg, var(--fg) 39%, #ffbd85 46%, var(--accent) 49%, transparent 50%) 100% 0 / 340% 100%;
+  background-clip: text;
+  color: transparent;
 }
 .intro {
   grid-area: intro;

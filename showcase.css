@@ -167,7 +167,8 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: none; stroke: #737373; stroke-width: 1.3; stroke-linecap: round }
 .wires :is(.passed, .next-wire) { stroke: var(--accent) }
 .payload-marker { display: none; stroke: #ff906f }
-.payload-marker circle { fill: #291c18 }
+.payload-marker rect { fill: #291c18 }
+.payload-marker text { fill: #ffe1d9; stroke: none; font: 600 7px ui-monospace, monospace }
 .next-wire .payload-still { display: inline }
 .moving flow-diagram.tracing.on-screen .next-wire .payload-still { display: none }
 .moving flow-diagram.tracing.on-screen .next-wire .payload-moving { display: inline }
@@ -183,21 +184,33 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
 .step-readout strong { font-size: clamp(1rem,1.45cqw,1.35rem); font-weight: 570; letter-spacing: -.02em }
 .step-readout p { margin-top: .25rem; color: #c0c0c0; font-size: clamp(.9rem,1.15cqw,1.06rem); max-width: 78ch; text-wrap: pretty }
 .payload-readout {
-  display: flex;
+  --payload-accent: #ffab90;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
-  gap: .6rem;
-  width: fit-content;
-  margin-top: .8rem;
-  padding: .5rem .65rem;
-  border: 1px solid #754032;
-  border-radius: .55rem;
-  background: #2a201d;
+  gap: clamp(.75rem, 3cqw, 2rem);
+  padding: clamp(.8rem, 2cqw, 1.5rem) 3%;
+  border-top: 1px solid var(--line);
+  background: #151515;
 }
-.payload-icon { display: grid; width: 1.15rem; flex-shrink: 0; color: #ff906f }
+.payload-readout[data-kind="file"] { --payload-accent: #ffd08c }
+.payload-readout[data-kind="database"] { --payload-accent: #a4d6ba }
+.payload-readout[data-kind="exchange"] { --payload-accent: #b5caff }
+.payload-route { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: .5rem }
+.payload-end { display: grid; align-content: center; gap: .2rem; padding: .55rem .65rem; border: 1px solid #3a3a3a; border-radius: .55rem; background: #202020 }
+.payload-end strong { font-size: .9rem; font-weight: 550; line-height: 1.25 }
+.payload-end small, .payload-heading small { color: var(--muted); font-size: .7rem }
+.payload-direction { align-self: center; color: var(--payload-accent) }
+.payload-card { min-width: 0; border: 1px solid #414141; border-inline-start: 3px solid var(--payload-accent); border-radius: .65rem; background: #202020 }
+.payload-heading { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding: .5rem .7rem; border-bottom: 1px solid #393939 }
+.payload-heading b { font-size: .92rem; color: var(--payload-accent); line-height: 1.25 }
+.payload-heading small { margin-inline-start: auto }
+.payload-icon { display: grid; width: 1.2rem; flex-shrink: 0; color: var(--payload-accent) }
 .payload-icon svg { width: 100% }
-.payload-readout b, .payload-readout small { display: block; line-height: 1.3 }
-.payload-readout b { font-size: .83rem; color: #ffd0c3 }
-.payload-readout small { font-size: .78rem; color: #d2c3bf }
+.payload-fields { display: grid; gap: .25rem; min-height: 5rem; padding: .55rem .7rem; font-size: .8rem }
+.payload-fields div { display: grid; grid-template-columns: minmax(5.5rem, .8fr) minmax(0, 1.2fr); gap: .5rem; align-items: baseline }
+.payload-fields dt { color: #bdb8b2 }
+.payload-fields dd { color: var(--fg); font-family: ui-monospace, monospace; overflow-wrap: anywhere }
 .flow-controls button, .viewer-controls button, .zoom-tools button {
   display: grid;
   place-items: center;
@@ -228,6 +241,7 @@ flow-diagram { display: block; container-type: inline-size; min-width: 0 }
   #pocketful .flow-choices { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
   .flow-choices button { min-height: 42px; padding: .5rem .75rem }
   .flow-inspector { flex-direction: column; align-items: stretch; padding: 1rem }
+  .payload-readout { grid-template-columns: 1fr; padding: .85rem }
   .flow-controls { justify-content: flex-end }
   .flow-controls .trace { margin-right: auto }
   .flow-graph { flex-direction: column; gap: 2.5rem; padding: 1.3rem .8rem }

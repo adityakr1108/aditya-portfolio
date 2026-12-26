@@ -77,7 +77,7 @@
       'Redemptions': [
         node('calendar', 'Scheduled job', 'Go', 'Two runs can overlap when a job is retried. I also added a negative-balance check before processing redemptions.'),
         node('redis', 'Redis lock', 'Concurrency', 'A lock prevents competing jobs from generating the same redemption file at the same time.'),
-        node('database', 'Database', 'Duplicate check', 'I recheck whether a file already exists before generating it. This also covers a retry that starts after the first run releases the lock.'),
+        node('go', 'Generate file', 'Duplicate check + export', 'The Go job checks the database for an existing file, then generates the export if it is still needed. This covers retries that start after the previous run releases the lock.'),
         node('mail', 'File delivery', 'Scheduled email', 'The job generates the early pay-in file and schedules its delivery. The lock and database check protect different parts of that process.')
       ],
       'Worker pool': [
@@ -138,116 +138,116 @@
     }
   };
 
-  // Each handoff describes the payload represented by the arrow, in order.
+  // Public examples illustrate the handoffs. They are not API schemas or production data.
   const payloads = {
     market: {
       Checkout: [
-        ['request', 'Checkout request', 'Cart and delivery details'],
-        ['request', 'Forwarded request', 'Checkout details and session context'],
-        ['database', 'Order write', 'Order, line items and payment status']
+        ['request', 'Checkout request', { Cart: '2 × SKU-042', 'Delivery PIN': '110001' }],
+        ['request', 'Forwarded request', { Cart: '2 × SKU-042', 'Delivery PIN': '110001', Session: 'Shopper session' }],
+        ['database', 'Order write', { Order: 'ORD-1042', 'Line item': 'SKU-042 × 2', 'Payment status': 'Pending' }]
       ],
       Catalog: [
-        ['request', 'Catalog request', 'Request for the shared product catalog'],
+        ['request', 'Catalog request', { Resource: 'Shared product catalog', View: 'Storefront or 3D mall' }],
         [
-          ['request', 'Snapshot lookup', 'Cached catalog version'],
-          ['request', 'Catalog API request', 'Products requested from the Go API']
+          ['request', 'Snapshot lookup', { Key: 'catalog:snapshot', Purpose: 'Read cached products' }],
+          ['request', 'Catalog API request', { Resource: 'Product catalog', Reason: 'Snapshot unavailable' }]
         ],
-        ['database', 'Product records', 'Product IDs, prices and availability']
+        ['database', 'Product records', { 'Product ID': 'SKU-042', Price: '₹199', Available: 'Yes' }]
       ]
     },
     botanists: {
       'Garden catalog': [
-        ['request', 'Catalog request', 'Selected garden'],
+        ['request', 'Catalog request', { Garden: 'Therapeutic herbs', Resource: 'Plants' }],
         [
-          ['request', 'Cache lookup', 'Catalog cache key'],
-          ['database', 'Catalog query', 'Plant records for the garden']
+          ['request', 'Cache lookup', { Key: 'garden:herbs:plants', Operation: 'Read' }],
+          ['database', 'Catalog query', { Garden: 'Therapeutic herbs', Rows: 'Plant records' }]
         ],
-        ['cube', 'Plant data', 'Description and media references']
+        ['cube', 'Plant data', { Plant: 'Tulsi', Model: 'tulsi.glb', Narration: 'tulsi.mp3' }]
       ],
       'Quiz progress': [
-        ['request', 'Quiz submission', 'Garden and selected answers'],
-        ['database', 'Attempt record', 'Learner, garden and quiz result'],
-        ['mail', 'Result summary', 'Score and garden details for the email']
+        ['request', 'Quiz submission', { Garden: 'Therapeutic herbs', Answers: '[B, A, C]' }],
+        ['database', 'Attempt record', { Attempt: 'quiz-018', Garden: 'Therapeutic herbs', Score: '3 / 3' }],
+        ['mail', 'Result summary', { Subject: 'Your garden quiz result', Garden: 'Therapeutic herbs', Score: '3 / 3' }]
       ]
     },
     farm: {
       'Growth forecast': [
-        ['request', 'Growing conditions', 'Crop, temperature, humidity and nutrients'],
-        ['chart', 'Growth forecast', 'Estimated growth for the selected conditions'],
-        ['chart', 'Scenario estimates', 'Growth projections for planning costs and revenue']
+        ['request', 'Growing conditions', { Crop: 'Lettuce', Temperature: '22 °C', Humidity: '65%' }],
+        ['chart', 'Growth forecast', { Crop: 'Lettuce', Scenario: '22 °C / 65% RH', Output: 'Projected growth by day' }],
+        ['chart', 'Scenario estimates', { Scenario: 'Lettuce setup A', Output: 'Estimated harvest', Horizon: '5 years' }]
       ],
       'Daily schedule': [
-        ['request', 'Farm settings', 'Crop and growing setup'],
-        ['request', 'Planning prompt', 'Farm details and request for daily tasks'],
-        ['file', 'Calendar export', 'Daily tasks converted to an .ics file']
+        ['request', 'Farm settings', { Crop: 'Lettuce', Setup: 'Indoor grow rack' }],
+        ['request', 'Planning prompt', { Context: 'Indoor lettuce rack', Task: 'Suggest a daily care schedule' }],
+        ['request', 'Suggested tasks', { Task: 'Check nutrient solution', Repeat: 'Daily', 'Export format': '.ics from Calendar' }]
       ]
     },
     studio: {
       'Member publishing': [
-        ['request', 'Draft instructions', 'Post type, notes and audience'],
-        ['file', 'Draft and graphic brief', 'Proposed text and instructions for the visual'],
-        ['file', 'Approved post', 'Reviewed text and optional PNG']
+        ['request', 'Draft instructions', { 'Post type': 'Engineering lesson', Notes: 'Explain cache expiration', Audience: 'Backend developers' }],
+        ['file', 'Draft and graphic brief', { Draft: 'How cache entries expire', Graphic: 'Cache hit and miss diagram' }],
+        ['file', 'Approved post', { Text: 'How cache entries expire', Attachment: 'cache-diagram.png' }]
       ],
       'Member access': [
-        ['exchange', 'Authorization request', 'A sign-in request started from the invitation'],
-        ['database', 'Member connection', 'LinkedIn identity and encrypted connection details'],
-        ['database', 'Member status', 'Workspace identity and access state']
+        ['exchange', 'Authorization request', { Action: 'Sign in with LinkedIn', Origin: 'Private Studio invitation' }],
+        ['database', 'Member connection', { Member: 'Example member', 'LinkedIn permission': 'Stored securely' }],
+        ['database', 'Member status', { Workspace: 'Example workspace', Access: 'Active' }]
       ],
       'My schedule': [
-        ['file', 'Draft ready for review', 'Post text and publishing slot'],
-        ['database', 'Approval decision', 'Selected draft version and approval status'],
-        ['file', 'Approved post', 'Approved text and optional graphic']
+        ['file', 'Draft ready for review', { Draft: 'Engineering lesson', 'Publish time': 'Mon · 9 AM IST' }],
+        ['database', 'Approval decision', { 'Draft version': '3', State: 'Approved' }],
+        ['file', 'Approved post', { Version: '3', Text: 'Engineering lesson', Attachment: 'lesson.png' }]
       ]
     },
     pocketful: {
       Redemptions: [
-        ['request', 'Lock request', 'Key for the redemption job'],
-        ['database', 'Duplicate check', 'File lookup for the redemption run'],
-        ['file', 'Early pay-in file', 'Redemption records attached for delivery']
+        ['request', 'Lock request', { Job: 'Redemptions', Key: 'redemption:example-run' }],
+        ['exchange', 'Lock acquired', { Run: 'example-run', 'Next check': 'Look for an existing delivery file' }],
+        ['file', 'Early pay-in file', { File: 'early-pay-in.csv', 'Example row': 'Redemption R-104 · 40 units', Delivery: 'Email attachment' }]
       ],
       'Worker pool': [
-        ['database', 'Security records', 'Securities waiting for enrichment'],
-        ['request', 'Reference lookups', 'Security identifiers for parallel reads'],
-        ['database', 'Enriched records', 'Batched rows for insertion or update']
+        ['database', 'Security records', { Security: 'SEC-042', Status: 'Awaiting enrichment' }],
+        ['request', 'Reference lookups', { Key: 'security:SEC-042', Lookup: 'Market reference data' }],
+        ['database', 'Enriched records', { Security: 'SEC-042', Output: 'Reference fields', Write: 'Batch upsert' }]
       ],
       'UPI AutoPay': [
-        ['request', 'Recurring order', 'Order and linked mandate reference'],
-        ['database', 'Mandate details', 'Payment mode and mandate status'],
-        ['request', 'AutoPay request', 'Validated mandate and order details']
+        ['request', 'Recurring order', { Order: 'SIP-018', Mandate: 'M-037' }],
+        ['database', 'Mandate details', { Mandate: 'M-037', Status: 'Active', Mode: 'UPI AutoPay' }],
+        ['request', 'AutoPay request', { Order: 'SIP-018', Mandate: 'M-037', Action: 'Register payment' }]
       ],
       Statements: [
-        ['request', 'Statement request', 'Investor consent and statement details'],
-        ['exchange', 'Request reference', 'Reference the worker uses to check progress'],
-        ['file', 'Completed statement', 'Portfolio statement returned by the provider']
+        ['request', 'Statement request', { Consent: 'Confirmed', Resource: 'Consolidated portfolio statement' }],
+        ['exchange', 'Request reference', { Request: 'statement-018', State: 'Pending' }],
+        ['file', 'Completed statement', { Request: 'statement-018', Document: 'Portfolio statement', State: 'Ready' }]
       ],
       eSign: [
-        ['request', 'Account change', 'Requested change and document reference'],
-        ['file', 'Signature request', 'Document and signing details'],
-        ['request', 'Webhook payload', 'Document reference and signature status']
+        ['request', 'Account change', { Change: 'Update nominee', Document: 'doc-021' }],
+        ['file', 'Signature request', { Document: 'doc-021', Action: 'Request a signature' }],
+        ['request', 'Webhook payload', { Document: 'doc-021', State: 'Signed' }]
       ],
       'Face match': [
-        ['exchange', 'Document reference', 'Stored file location'],
-        ['request', 'File lookup', 'Object reference for generating a signed link'],
-        ['exchange', 'Temporary image URL', 'A presigned link to the identity image']
+        ['exchange', 'Document reference', { Document: 'doc-021', Reference: 'example/document-021' }],
+        ['request', 'File lookup', { Object: 'example/document-021', Action: 'Generate temporary link' }],
+        ['exchange', 'Temporary image URL', { Resource: 'Identity image', Link: 'Temporary signed URL' }]
       ]
     },
     maq: {
       Monitoring: [
-        ['database', 'Pipeline outputs', 'Reporting datasets from daily and hourly jobs'],
-        ['request', 'Dataset checks', 'Freshness, record count and schema criteria'],
-        ['chart', 'Health results', 'Delays, counts and schema check results']
+        ['database', 'Pipeline outputs', { Dataset: 'Daily report', Cadence: 'Every day' }],
+        ['request', 'Dataset checks', { Dataset: 'Daily report', Checks: 'Freshness, row count, schema' }],
+        ['chart', 'Health results', { Freshness: '20 min late', Rows: 'Within range', Schema: 'Matches' }]
       ],
       Alerts: [
-        ['database', 'Pipeline status', 'Run status and reporting data'],
-        ['bell', 'Alert payload', 'Affected pipeline and detected issue'],
-        ['mail', 'Incident notification', 'Details sent to the on-call team']
+        ['database', 'Pipeline status', { Pipeline: 'Hourly reporting', 'Last run': '08:00 IST' }],
+        ['bell', 'Alert payload', { Pipeline: 'Hourly reporting', Issue: 'Refresh overdue' }],
+        ['mail', 'Incident notification', { Subject: 'Hourly refresh overdue', Recipient: 'On-call team' }]
       ]
     },
     esolei: {
       'Research dashboard': [
-        ['database', 'Lab records', 'Results gathered from multiple sources'],
-        ['request', 'Dataset response', 'Results returned by the Flask integrations'],
-        ['chart', 'Selected data', 'Filtered values for the charts']
+        ['database', 'Lab records', { Sample: 'sample-12', Source: 'Lab results A' }],
+        ['request', 'Dataset response', { Dataset: 'Lab results A', Sample: 'sample-12' }],
+        ['chart', 'Selected data', { Sample: 'sample-12', Values: '[12, 16, 19]', View: 'Measurement trend' }]
       ]
     }
   };
@@ -273,6 +273,11 @@
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
   }
+  const stepDuration = 4000;
+  const packetLabels = {
+    request: 'REQ', database: 'ROW', file: 'FILE', mail: 'MAIL',
+    chart: 'DATA', cube: 'DATA', exchange: 'REF', bell: 'ALERT'
+  };
   // Build connectors from the actual button edges after fonts or layout change.
   function drawWires(graph, columns) {
     const svg = graph.querySelector('.wires');
@@ -296,11 +301,13 @@
         const tip = vertical ? `M${u-4} ${v-7}l4 5 4-5` : `M${u-7} ${v-4}l5 4-5 4`;
         const target = column.indexOf(to);
         const [kind] = graph.closest('flow-diagram').payloadAt(i, target);
-        const glyph = `<circle r="11"/><path transform="translate(-7 -7) scale(.5833)" d="${paths[kind]}"/>`;
+        const glyph = `<rect x="-22" y="-10" width="44" height="20" rx="5"/>
+          <path transform="translate(-18 -5.5) scale(.46)" d="${paths[kind]}"/>
+          <text x="-4" y="2.7">${packetLabels[kind]}</text>`;
         wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${target}">
           <path d="${d}"/><path d="${tip}"/>
           <g class="payload-marker payload-still" transform="translate(${(x + u) / 2} ${(y + v) / 2})">${glyph}</g>
-          <g class="payload-marker payload-moving">${glyph}<animateMotion path="${d}" begin="indefinite" dur="3.3s"
+          <g class="payload-marker payload-moving">${glyph}<animateMotion path="${d}" begin="indefinite" dur="${stepDuration}ms"
             calcMode="linear" keyPoints=".16;.84;.84" keyTimes="0;.78;1" fill="freeze"/></g>
         </g>`);
       }
@@ -324,15 +331,26 @@
         </div>
         <div class="flow-body">
           <div class="flow-graph"></div>
+          <div class="payload-readout" aria-live="polite" aria-atomic="true">
+            <div class="payload-route">
+              <span class="payload-end"><small>From</small><strong class="payload-from"></strong></span>
+              <span class="payload-direction" aria-hidden="true">→</span>
+              <span class="payload-end"><small>To</small><strong class="payload-to"></strong></span>
+            </div>
+            <div class="payload-card">
+              <div class="payload-heading">
+                <span class="payload-icon" aria-hidden="true"></span>
+                <b></b>
+                <small>Sample</small>
+              </div>
+              <dl class="payload-fields"></dl>
+            </div>
+          </div>
           <div class="flow-inspector">
             <div class="step-readout" aria-live="polite" aria-atomic="true">
               <span class="step-index micro"></span>
               <div>
                 <strong></strong><p></p>
-                <div class="payload-readout">
-                  <span class="payload-icon" aria-hidden="true"></span>
-                  <div><b></b><small></small></div>
-                </div>
               </div>
             </div>
             <div class="flow-controls">
@@ -363,7 +381,7 @@
         this.timer = setInterval(() => {
           this.select(this.route[this.index + 1]);
           if (this.index === this.columns.length - 1) this.pause();
-        }, 3300);
+        }, stepDuration);
       };
       this.observer = new ResizeObserver(() => drawWires(this.graph, this.columns));
       this.visibility = new IntersectionObserver(([entry]) => {
@@ -432,11 +450,22 @@
       const next = this.route[this.index + 1];
       const handoff = next ? this.index : this.index - 1;
       const target = next ?? button;
-      const [kind, label, detail] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(target));
+      const [kind, label, fields] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(target));
       const payload = this.querySelector('.payload-readout');
+      payload.dataset.kind = kind;
+      payload.querySelector('.payload-from').textContent = this.route[handoff].info.title;
+      payload.querySelector('.payload-to').textContent = target.info.title;
       payload.querySelector('.payload-icon').innerHTML = icon(kind);
       payload.querySelector('b').textContent = label;
-      payload.querySelector('small').textContent = (next ? 'To ' + next.info.title : 'Received') + ' · ' + detail;
+      payload.querySelector('.payload-fields').replaceChildren(...Object.entries(fields).map(([field, value]) => {
+        const row = document.createElement('div');
+        const key = document.createElement('dt');
+        const sample = document.createElement('dd');
+        key.textContent = field;
+        sample.textContent = value;
+        row.append(key, sample);
+        return row;
+      }));
       if (!this.timer) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
     }
     payloadAt(stage, target) {

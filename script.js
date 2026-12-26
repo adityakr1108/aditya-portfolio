@@ -497,9 +497,12 @@ function animatePage() {
       nameRevealed = true;
       const name = document.querySelector('#name');
       name.classList.add('name-reveal');
-      name.querySelector('.family-name').addEventListener('animationend', () => {
+      const lastName = name.querySelector('.family-name');
+      lastName.addEventListener('animationend', function finishReveal(event) {
+        if (event.animationName !== 'name-settle') return;
         name.classList.remove('name-reveal');
-      }, { once: true });
+        lastName.removeEventListener('animationend', finishReveal);
+      });
     }
     gsap.from('.intro', { y: 12, duration: .65, ease: 'power3.out', clearProps: 'transform' });
   }

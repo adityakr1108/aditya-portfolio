@@ -201,7 +201,7 @@ function selectTopic(index) {
 
 // Clockwise from the top left. A fractional step travels along a single
 // edge, so reversing the scroll retraces the same path through the corners.
-function cardPose(position, width, height, w, h, compact) {
+function cardPose(position, width, height, w, h) {
   const edge = Math.floor(position) % 4;
   const t = position % 1;
   const horizontal = edge % 2 === 0;
@@ -209,12 +209,12 @@ function cardPose(position, width, height, w, h, compact) {
   const travel = 2 * t * t * (3 - 2 * t) - 1;
   const turn = Math.min(1, Math.sin(Math.PI * t) * 2.1);
   const ease = turn * turn * (3 - 2 * turn);
-  const dx = width * (compact ? .475 : .5) - w / 2;
+  const dx = width * .5 - w / 2;
   const dy = height * .46 - h / 2;
   // Leave the middle clear while the wide edges pass the headings.
   const scale = 1 - ease * (horizontal ? Math.max(.08, 1 - height * .20 / h) : .17);
-  const tilt = horizontal ? 0 : ease * (compact ? 76 : 30);
-  const outerX = Math.max(dx, width * (compact ? .517 : .495) - w * .415 * Math.cos(tilt * Math.PI / 180));
+  const tilt = horizontal ? 0 : ease * 30;
+  const outerX = Math.max(dx, width * .495 - w * .415 * Math.cos(tilt * Math.PI / 180));
   const outerY = Math.max(dy, height * .365);
   const x = horizontal ? travel * dx : dx + (outerX - dx) * ease;
   const y = horizontal ? -dy - (outerY - dy) * ease : travel * dy;
@@ -227,8 +227,23 @@ function cardPose(position, width, height, w, h, compact) {
 }
 
 let moveCards;
+let galleryAnimations = [];
 topics.forEach((button, index) => {
-  const choose = () => moving && moveCards ? moveCards(index) : selectTopic(index);
+  const choose = () => {
+    if (moving && !narrow.matches && moveCards) {
+      moveCards(index);
+      return;
+    }
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    selectTopic(index);
+    if (moving && narrow.matches) {
+      galleryAnimations.forEach(animation => animation.cancel());
+      galleryAnimations = cards.map((card, i) => card.animate([
+        { opacity: 0, translate: '0 12px' },
+        { opacity: 1, translate: '0 0' }
+      ], { duration: 280, delay: i * 45, easing: 'ease-out', fill: 'backwards' }));
+    }
+  };
   button.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse' && !spotlight.querySelector('.focus-copy:focus-within')) choose();
   });
@@ -238,7 +253,7 @@ topics.forEach((button, index) => {
 
 function animateExpertise() {
   const track = spotlight.parentElement;
-  const playhead = { step: 0 };
+  const playhead = { step: Math.max(0, topics.findIndex(button => button.getAttribute('aria-pressed') === 'true')) };
   let dimensions;
   function render() {
     const step = playhead.step;
@@ -250,7 +265,7 @@ function animateExpertise() {
   }
   function measure() {
     dimensions = [spotlight.clientWidth, spotlight.clientHeight,
-      cards[0].offsetWidth, cards[0].offsetHeight, narrow.matches];
+      cards[0].offsetWidth, cards[0].offsetHeight];
     render();
   }
   measure();
@@ -282,6 +297,8 @@ function animateExpertise() {
   return () => {
     observer.disconnect();
     manual?.kill();
+    scrub.tween.kill();
+    moveCards = undefined;
     cards.forEach(card => card.style.removeProperty('transform'));
   };
 }
@@ -486,7 +503,14 @@ function animatePage() {
       ease: 'power2.out', stagger: .115, clearProps: 'transform,opacity'
     });
   }
-  const cleanUpExpertise = animateExpertise();
+  const expertiseMotion = gsap.matchMedia();
+  expertiseMotion.add('(width > 760px)', animateExpertise);
+  expertiseMotion.add('(max-width: 760px)', () => {
+    gsap.from(cards, {
+      scrollTrigger: revealAt(spotlight.querySelector('.floating')),
+      opacity: 0, y: 16, stagger: .075, duration: .45, clearProps: 'opacity,transform'
+    });
+  });
   for (const line of document.querySelectorAll('.write')) {
     gsap.fromTo(line, { clipPath: 'inset(0 100% 0 0)' }, {
       scrollTrigger: revealAt(line), clipPath: 'inset(0 -4% 0 0)',
@@ -529,10 +553,12 @@ function animatePage() {
     yPercent: 0, opacity: 1, ease: 'power2.out',
     scrollTrigger: { trigger: 'footer', start: 'top bottom', end: 'bottom bottom', scrub: .45 }
   });
-  return cleanUpExpertise;
+  return () => expertiseMotion.revert();
 }
 
 function setMotion(enabled) {
+  galleryAnimations.forEach(animation => animation.cancel());
+  galleryAnimations = [];
   resetPointer();
   const available = window.gsap && window.ScrollTrigger;
   motionButton.hidden = !available;

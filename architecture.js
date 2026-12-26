@@ -138,7 +138,122 @@
     }
   };
 
+  // Each handoff describes the payload represented by the arrow, in order.
+  const payloads = {
+    market: {
+      Checkout: [
+        ['request', 'Checkout request', 'Cart and delivery details'],
+        ['request', 'Forwarded request', 'Checkout details and session context'],
+        ['database', 'Order write', 'Order, line items and payment status']
+      ],
+      Catalog: [
+        ['request', 'Catalog request', 'Request for the shared product catalog'],
+        [
+          ['request', 'Snapshot lookup', 'Cached catalog version'],
+          ['request', 'Catalog API request', 'Products requested from the Go API']
+        ],
+        ['database', 'Product records', 'Product IDs, prices and availability']
+      ]
+    },
+    botanists: {
+      'Garden catalog': [
+        ['request', 'Catalog request', 'Selected garden'],
+        [
+          ['request', 'Cache lookup', 'Catalog cache key'],
+          ['database', 'Catalog query', 'Plant records for the garden']
+        ],
+        ['cube', 'Plant data', 'Description and media references']
+      ],
+      'Quiz progress': [
+        ['request', 'Quiz submission', 'Garden and selected answers'],
+        ['database', 'Attempt record', 'Learner, garden and quiz result'],
+        ['mail', 'Result summary', 'Score and garden details for the email']
+      ]
+    },
+    farm: {
+      'Growth forecast': [
+        ['request', 'Growing conditions', 'Crop, temperature, humidity and nutrients'],
+        ['chart', 'Growth forecast', 'Estimated growth for the selected conditions'],
+        ['chart', 'Scenario estimates', 'Growth projections for planning costs and revenue']
+      ],
+      'Daily schedule': [
+        ['request', 'Farm settings', 'Crop and growing setup'],
+        ['request', 'Planning prompt', 'Farm details and request for daily tasks'],
+        ['file', 'Calendar export', 'Daily tasks converted to an .ics file']
+      ]
+    },
+    studio: {
+      'Member publishing': [
+        ['request', 'Draft instructions', 'Post type, notes and audience'],
+        ['file', 'Draft and graphic brief', 'Proposed text and instructions for the visual'],
+        ['file', 'Approved post', 'Reviewed text and optional PNG']
+      ],
+      'Member access': [
+        ['exchange', 'Authorization request', 'A sign-in request started from the invitation'],
+        ['database', 'Member connection', 'LinkedIn identity and encrypted connection details'],
+        ['database', 'Member status', 'Workspace identity and access state']
+      ],
+      'My schedule': [
+        ['file', 'Draft ready for review', 'Post text and publishing slot'],
+        ['database', 'Approval decision', 'Selected draft version and approval status'],
+        ['file', 'Approved post', 'Approved text and optional graphic']
+      ]
+    },
+    pocketful: {
+      Redemptions: [
+        ['request', 'Lock request', 'Key for the redemption job'],
+        ['database', 'Duplicate check', 'File lookup for the redemption run'],
+        ['file', 'Early pay-in file', 'Redemption records attached for delivery']
+      ],
+      'Worker pool': [
+        ['database', 'Security records', 'Securities waiting for enrichment'],
+        ['request', 'Reference lookups', 'Security identifiers for parallel reads'],
+        ['database', 'Enriched records', 'Batched rows for insertion or update']
+      ],
+      'UPI AutoPay': [
+        ['request', 'Recurring order', 'Order and linked mandate reference'],
+        ['database', 'Mandate details', 'Payment mode and mandate status'],
+        ['request', 'AutoPay request', 'Validated mandate and order details']
+      ],
+      Statements: [
+        ['request', 'Statement request', 'Investor consent and statement details'],
+        ['exchange', 'Request reference', 'Reference the worker uses to check progress'],
+        ['file', 'Completed statement', 'Portfolio statement returned by the provider']
+      ],
+      eSign: [
+        ['request', 'Account change', 'Requested change and document reference'],
+        ['file', 'Signature request', 'Document and signing details'],
+        ['request', 'Webhook payload', 'Document reference and signature status']
+      ],
+      'Face match': [
+        ['exchange', 'Document reference', 'Stored file location'],
+        ['request', 'File lookup', 'Object reference for generating a signed link'],
+        ['exchange', 'Temporary image URL', 'A presigned link to the identity image']
+      ]
+    },
+    maq: {
+      Monitoring: [
+        ['database', 'Pipeline outputs', 'Reporting datasets from daily and hourly jobs'],
+        ['request', 'Dataset checks', 'Freshness, record count and schema criteria'],
+        ['chart', 'Health results', 'Delays, counts and schema check results']
+      ],
+      Alerts: [
+        ['database', 'Pipeline status', 'Run status and reporting data'],
+        ['bell', 'Alert payload', 'Affected pipeline and detected issue'],
+        ['mail', 'Incident notification', 'Details sent to the on-call team']
+      ]
+    },
+    esolei: {
+      'Research dashboard': [
+        ['database', 'Lab records', 'Results gathered from multiple sources'],
+        ['request', 'Dataset response', 'Results returned by the Flask integrations'],
+        ['chart', 'Selected data', 'Filtered values for the charts']
+      ]
+    }
+  };
+
   const paths = {
+    request:'M9 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h2m6-18h2a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-2',
     cloud:'M7 19a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.6 1A4.5 4.5 0 0 1 18 19Z',
     database:'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
     screen:'M3 4h18v13H3zM12 17v4m-4 0h8M3 8h18',
@@ -179,8 +294,15 @@
         const curve = vertical ? `C${x} ${mid} ${u} ${mid} ${u} ${v}` : `C${mid} ${y} ${mid} ${v} ${u} ${v}`;
         const d = `M${x} ${y} ${curve}`;
         const tip = vertical ? `M${u-4} ${v-7}l4 5 4-5` : `M${u-7} ${v-4}l5 4-5 4`;
-        wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${column.indexOf(to)}" style="--delay:${i * .8}s"><path d="${d}"/><path d="${tip}"/>
-          <path class="packet" pathLength="1" d="${d}"/></g>`);
+        const target = column.indexOf(to);
+        const [kind] = graph.closest('flow-diagram').payloadAt(i, target);
+        const glyph = `<circle r="11"/><path transform="translate(-7 -7) scale(.5833)" d="${paths[kind]}"/>`;
+        wires.push(`<g data-stage="${i}" data-from="${columns[i].indexOf(from)}" data-to="${target}">
+          <path d="${d}"/><path d="${tip}"/>
+          <g class="payload-marker payload-still" transform="translate(${(x + u) / 2} ${(y + v) / 2})">${glyph}</g>
+          <g class="payload-marker payload-moving">${glyph}<animateMotion path="${d}" begin="indefinite" dur="3.3s"
+            calcMode="linear" keyPoints=".16;.84;.84" keyTimes="0;.78;1" fill="freeze"/></g>
+        </g>`);
       }
     });
     svg.innerHTML = wires.join('');
@@ -205,7 +327,13 @@
           <div class="flow-inspector">
             <div class="step-readout" aria-live="polite" aria-atomic="true">
               <span class="step-index micro"></span>
-              <div><strong></strong><p></p></div>
+              <div>
+                <strong></strong><p></p>
+                <div class="payload-readout">
+                  <span class="payload-icon" aria-hidden="true"></span>
+                  <div><b></b><small></small></div>
+                </div>
+              </div>
             </div>
             <div class="flow-controls">
               <button type="button" class="trace" aria-pressed="false">Play flow</button>
@@ -225,14 +353,13 @@
       this.play.onclick = () => {
         if (this.timer) {
           this.pause();
-          this.classList.add('held');
           return;
         }
-        this.classList.remove('held');
         if (this.index === this.columns.length - 1) this.select(this.route[0]);
         this.classList.add('tracing');
         this.play.setAttribute('aria-pressed','true');
         this.play.textContent = 'Pause';
+        this.highlightRoute();
         this.timer = setInterval(() => {
           this.select(this.route[this.index + 1]);
           if (this.index === this.columns.length - 1) this.pause();
@@ -254,6 +381,7 @@
     }
     build(stages, current) {
       this.pause();
+      this.handoffs = Object.values(payloads[this.dataset.flow])[current];
       this.choices.forEach((button,i) => button.setAttribute('aria-pressed',String(i === current)));
       this.observer.disconnect();
       this.graph.innerHTML = '<svg class="wires" aria-hidden="true" width="100%" height="100%"></svg>';
@@ -300,8 +428,20 @@
       this.highlightRoute();
       this.querySelector('.step-index').textContent = '0' + (this.index+1) + ' / 0' + this.columns.length;
       this.querySelector('.step-readout strong').textContent = button.info.title;
-      this.querySelector('.step-readout p').textContent = button.info.description;
+      this.querySelector('.step-readout > div > p').textContent = button.info.description;
+      const next = this.route[this.index + 1];
+      const handoff = next ? this.index : this.index - 1;
+      const target = next ?? button;
+      const [kind, label, detail] = this.payloadAt(handoff, this.columns[handoff + 1].indexOf(target));
+      const payload = this.querySelector('.payload-readout');
+      payload.querySelector('.payload-icon').innerHTML = icon(kind);
+      payload.querySelector('b').textContent = label;
+      payload.querySelector('small').textContent = (next ? 'To ' + next.info.title : 'Received') + ' · ' + detail;
       if (!this.timer) this.play.textContent = this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';
+    }
+    payloadAt(stage, target) {
+      const payload = this.handoffs[stage];
+      return Array.isArray(payload[0]) ? payload[target] : payload;
     }
     highlightRoute() {
       for (const wire of this.graph.querySelectorAll('g[data-stage]')) {
@@ -311,13 +451,16 @@
         wire.classList.toggle('next-wire', onRoute && i === this.index);
         wire.classList.toggle('passed', onRoute && i < this.index);
       }
+      if (this.classList.contains('tracing') && document.documentElement.classList.contains('moving')) {
+        this.graph.querySelector('.next-wire animateMotion')?.beginElement();
+      }
     }
     step(offset) {
       this.pause();
       this.select(this.route[(this.index + offset + this.route.length) % this.route.length]);
     }
     pause() {
-      this.classList.remove('tracing','held');
+      this.classList.remove('tracing');
       clearInterval(this.timer);
       this.timer = null;
       this.play.textContent = this.columns && this.index === this.columns.length - 1 ? 'Replay' : 'Play flow';

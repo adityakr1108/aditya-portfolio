@@ -372,7 +372,7 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
   place-content: center;
   isolation: isolate;
 }
-@media (min-height: 600px) {
+@media (width > 760px) and (min-height: 600px) {
   .moving .expertise-track { height: calc(var(--stage) + 48px + 146svh) }
   .moving .spotlight { position: sticky; top: calc((100svh - var(--stage) + 48px) / 2) }
 }
@@ -403,7 +403,7 @@ h1 > span { display: block; width: fit-content; white-space: nowrap }
 }
 .disciplines button[aria-pressed=true]::before { transform: scale(1) }
 .floating { position: absolute; inset: 0; pointer-events: none }
-.disciplines, .focus-copy { position: relative; pointer-events: none }
+.disciplines, .focus-copy { position: relative; z-index: 1; pointer-events: none }
 .disciplines button, .focus-copy a, .focus-copy button { pointer-events: auto }
 .expertise-card {
   position: absolute;
@@ -808,17 +808,25 @@ footer a:hover { text-decoration: underline; text-underline-offset: .35em }
   .tile strong { font-size: 6vw }
   .seal { width: 108px }
   .status-line { font-size: .65rem; padding-top: .75rem }
-  .expertise-track { --stage: clamp(516px,100svh - 84px,800px) }
-  .spotlight { padding-top: 0 }
-  .disciplines button { font-size: min(7.8vw,calc(var(--stage) * .08)); min-height: 44px }
-  .disciplines { padding-block: .8rem }
-  .expertise-card { --card-inset: 2.5%; width: min(44.8%,calc(var(--stage) * .35)) }
+  .spotlight { height: auto; padding-top: 1.2rem; place-content: start; gap: .65rem }
+  .disciplines button { font-size: clamp(1.35rem, 6vw, 2.6rem); min-height: 44px }
+  .disciplines { padding: 0 }
+  .floating { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem }
+  .spotlight .floating .expertise-card {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: clamp(110px, 28vw, 176px);
+    will-change: auto;
+  }
   .expertise-card span, .expertise-card small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .expertise-card span { bottom: 19%; font-size: clamp(.74rem,8.4cqw,.98rem) }
   .expertise-card small { font-size: clamp(.65rem,6.55cqw,.84rem); bottom: 4% }
   .expertise-card[data-pipeline] img:first-child { height: 62% }
   .expertise-card::after { background: linear-gradient(transparent 37%, #141414cd 68%, #141414 87%) }
-  .focus-copy { width: 84%; justify-self: center; font-size: clamp(.8rem,3.45vw,.94rem) }
+  .focus-copy { width: 100%; min-height: 4.5rem; justify-self: center; font-size: clamp(.8rem,3.45vw,.94rem) }
   .focus-copy button + a { margin-left: .5rem }
   .project-grid { display: grid; grid-template-columns: 1fr }
   .project-grid .project { grid-column: 1; margin-top: 0 }
